@@ -42,7 +42,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     tassert_eq!(group1.capabilities.get(), Some(GROUP_CAP_CREATE_WORKSPACE));
     tassert_eq!(group1.outputs.borrow().clone(), vec![output1]);
 
-    let initial_name = ds.output.workspace2()?.name.to_string();
+    let initial_name = ds.output.workspace2()?.name().to_string();
     tassert_eq!(manager.workspaces.borrow().len(), 1);
     let ws_initial = manager.workspace(&initial_name)?;
     tassert_eq!(
@@ -81,7 +81,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     ws_a.activate();
     manager.commit();
     client.sync().await;
-    tassert_eq!(&*ds.output.workspace2()?.name, "a");
+    tassert_eq!(&*ds.output.workspace2()?.name(), "a");
     tassert_eq!(ws_a.state.get(), Some(STATE_ACTIVE));
     tassert!(ws_initial.removed.get());
     tassert_eq!(ws_initial.state.get(), Some(0));
@@ -165,9 +165,9 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     client.sync().await;
     tassert!(!group1.contains(&ws_b));
     tassert!(group2.contains(&ws_b));
-    tassert_eq!(&*output2_node.workspace2()?.name, "b");
+    tassert_eq!(&*output2_node.workspace2()?.name(), "b");
     tassert_eq!(ws_b.state.get(), Some(STATE_ACTIVE));
-    tassert_eq!(&*ds.output.workspace2()?.name, "a");
+    tassert_eq!(&*ds.output.workspace2()?.name(), "a");
     tassert_eq!(ws_a.state.get(), Some(STATE_ACTIVE));
     tassert!(group1.contains(&ws_a));
 

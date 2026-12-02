@@ -215,6 +215,16 @@ impl Workspace {
         get.set_workspace_capture(self, !get.get_workspace_capture(self));
     }
 
+    /// Gives this workspace another name.
+    ///
+    /// The workspace keeps its windows and its place on its output. Fails if a workspace
+    /// with that name already exists or if the workspace does not exist. After the call,
+    /// `self` no longer refers to the renamed workspace: [`get_workspace`] with the old
+    /// name creates a new, empty workspace.
+    pub fn rename(self, name: &str) -> Result<(), String> {
+        get!(Err("The configuration was destroyed".to_string())).rename_workspace(self, name)
+    }
+
     /// Moves this workspace to another output.
     ///
     /// This has no effect if the workspace is not currently being shown.

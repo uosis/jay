@@ -466,7 +466,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     );
     match second_output.node_state[LiveTL].workspace.get() {
         None => tassert_eq!(active, Workspace(0)),
-        Some(ws) => tassert_eq!(active, cfg.get_workspace(&ws.name)?),
+        Some(ws) => tassert_eq!(active, cfg.get_workspace(&ws.name())?),
     }
     cfg.send_msg(ClientMessage::ConnectorSetPosition {
         connector: c2,

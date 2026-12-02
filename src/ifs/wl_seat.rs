@@ -120,6 +120,7 @@ use crate::tree::RelativeAxis;
 use crate::tree::StackedNode;
 use crate::tree::ToplevelNode;
 use crate::tree::TreeTimeline::LiveTL;
+use crate::tree::WorkspaceType;
 use crate::tree::WorkspaceChangeReason;
 use crate::tree::WorkspaceNode;
 use crate::tree::generic_node_visitor;
@@ -316,6 +317,8 @@ pub struct WlSeatGlobal {
     focus_history_same_workspace: Cell<bool>,
     mark_mode: Cell<Option<MarkMode>>,
     marks: CopyHashMap<Keycode, Rc<dyn Node>>,
+    /// The workspace that was shown on the output of the keyboard focus before the current one.
+    previous_workspace: RefCell<Option<Rc<String>>>,
     modifiers_listener: EventListener<dyn LedsListener>,
     modifiers_forward: EventSource<dyn LedsListener>,
     simple_im: CloneCell<Option<Rc<SimpleIm>>>,
@@ -491,6 +494,7 @@ impl WlSeatGlobal {
             focus_history_same_workspace: Cell::new(false),
             mark_mode: Default::default(),
             marks: Default::default(),
+            previous_workspace: Default::default(),
             modifiers_listener: EventListener::attached(
                 slf.clone(),
                 &seat_kb_state.borrow().kb_state.leds_changed,
@@ -664,6 +668,27 @@ impl WlSeatGlobal {
         };
         toplevel_set_workspace(&self.state, tl, ws);
         self.maybe_schedule_warp_mouse_to_focus();
+    }
+
+    /// Moves the focused window to `ws` if `move_window` is set and returns it.
+    fn move_focused_to(
+        self: &Rc<Self>,
+        move_window: bool,
+        ws: &Rc<WorkspaceNode>,
+    ) -> Option<Rc<dyn ToplevelNode>> {
+        if !move_window {
+            return None;
+        }
+        let tl = self.keyboard_node.get().node_toplevel()?;
+        self.set_workspace(ws);
+        Some(tl)
+    }
+
+    /// Gives the window that came along the keyboard focus again.
+    fn refocus(self: &Rc<Self>, tl: Option<Rc<dyn ToplevelNode>>) {
+        if let Some(tl) = tl {
+            tl.node_do_focus_dyn(self, Direction::Unspecified);
+        }
     }
 
     pub fn mark_last_active(self: &Rc<Self>) {
@@ -891,6 +916,89 @@ impl WlSeatGlobal {
             self.focus_node(tl);
             self.maybe_schedule_warp_mouse_to_focus();
         }
+    }
+
+    /// Focuses the child of the focused container that was focused most recently. This
+    /// undoes `focus_parent`.
+    pub fn focus_child(self: &Rc<Self>) {
+        if let Some(container) = self.keyboard_node.get().node_into_container()
+            && let Some(child) = container.last_active_child()
+        {
+            child.node_do_focus_dyn(self, Direction::Unspecified);
+            self.maybe_schedule_warp_mouse_to_focus();
+        }
+    }
+
+    /// Moves the keyboard focus to the workspace of the closest output in `direction`.
+    pub fn focus_output(self: &Rc<Self>, direction: Direction) {
+        let source = match self.get_keyboard_output() {
+            Some(o) => o,
+            None => self.get_fallback_output(),
+        };
+        let Some(target) = self.state.find_output_in_direction(&source, direction) else {
+            return;
+        };
+        if let Some(ws) = target.workspace()
+            && ws.do_focus(self, Direction::Unspecified)
+        {
+            self.maybe_schedule_warp_mouse_to_focus();
+        }
+    }
+
+    /// Shows the next or previous workspace of the output of the keyboard focus, wrapping
+    /// around. If `move_window` is set, the focused window comes along.
+    pub fn show_relative_workspace(self: &Rc<Self>, forward: bool, move_window: bool) {
+        let output = match self.get_keyboard_output() {
+            Some(o) => o,
+            None => self.get_fallback_output(),
+        };
+        let Some(current) = output.node_state[LiveTL].workspace.get() else {
+            return;
+        };
+        let workspaces: Vec<_> = output
+            .workspaces
+            .iter_valid(LiveTL)
+            .map(|ws| {
+                let ws: &Rc<WorkspaceNode> = &ws;
+                ws.clone()
+            })
+            .collect();
+        let Some(idx) = workspaces.iter().position(|ws| ws.id == current.id) else {
+            return;
+        };
+        let n = workspaces.len();
+        let idx = if forward { (idx + 1) % n } else { (idx + n - 1) % n };
+        let ws = workspaces[idx].clone();
+        if ws.id == current.id {
+            return;
+        }
+        let moved = self.move_focused_to(move_window, &ws);
+        self.state.show_workspace2(Some(self), &output, &ws);
+        self.refocus(moved);
+        self.maybe_schedule_warp_mouse_to_focus();
+    }
+
+    /// Shows the workspace that was shown before the current one, if it still exists.
+    /// If `move_window` is set, the focused window comes along.
+    pub fn show_previous_workspace(self: &Rc<Self>, move_window: bool) {
+        let Some(name) = self.previous_workspace.borrow().clone() else {
+            return;
+        };
+        let Some(ws) = self.state.workspaces.get(&*name) else {
+            return;
+        };
+        if ws.ty != WorkspaceType::Normal {
+            return;
+        }
+        let moved = self.move_focused_to(move_window, &ws);
+        let output = ws.node_state[LiveTL].output.get();
+        self.state.show_workspace2(Some(self), &output, &ws);
+        self.refocus(moved);
+        self.maybe_schedule_warp_mouse_to_focus();
+    }
+
+    pub fn set_previous_workspace(&self, name: Option<Rc<String>>) {
+        *self.previous_workspace.borrow_mut() = name;
     }
 
     pub fn get_floating(self: &Rc<Self>) -> Option<bool> {

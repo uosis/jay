@@ -143,6 +143,7 @@ use jay_config::video::set_vrr_cursor_hz;
 use jay_config::video::set_vrr_mode;
 use jay_config::window::CONTAINER;
 use jay_config::window::Window;
+use jay_config::window::get_window_by_id;
 use jay_config::workspace::set_workspace_display_order;
 use jay_config::xwayland::set_x_scaling_mode;
 use jay_config::xwayland::set_x_wayland_enabled;
@@ -304,6 +305,14 @@ impl Action {
                 SimpleCommand::ToggleFullscreen => window_or_seat!(s, s.toggle_fullscreen()),
                 SimpleCommand::SetFullscreen(b) => window_or_seat!(s, s.set_fullscreen(b)),
                 SimpleCommand::FocusParent => b.new(move || s.focus_parent()),
+                SimpleCommand::FocusChild => b.new(move || s.focus_child()),
+                SimpleCommand::ShowRelativeWorkspace {
+                    forward,
+                    move_window,
+                } => b.new(move || s.show_relative_workspace(forward, move_window)),
+                SimpleCommand::ShowLastWorkspace { move_window } => {
+                    b.new(move || s.show_previous_workspace(move_window))
+                }
                 SimpleCommand::Close => window_or_seat!(s, s.close()),
                 SimpleCommand::DisablePointerConstraint => {
                     b.new(move || s.disable_pointer_constraint())
@@ -626,9 +635,47 @@ impl Action {
                 let persistent = state.persistent.clone();
                 b.new(move || persistent.seat.create_mark(Some(m)))
             }
-            Action::JumpToMark(m) => {
+            Action::JumpToMark(m, toggle) => {
                 let persistent = state.persistent.clone();
-                b.new(move || persistent.seat.jump_to_mark(Some(m)))
+                b.new(move || match toggle {
+                    true => persistent.seat.jump_to_mark_toggle(m),
+                    false => persistent.seat.jump_to_mark(Some(m)),
+                })
+            }
+            Action::FocusOutput { direction } => b.new(move || s.focus_output(direction)),
+            Action::RenameWorkspace { name, workspace } => {
+                let workspace = workspace.map(|ws| ws.ws.get());
+                b.new(move || {
+                    let ws = workspace.unwrap_or_else(|| s.get_workspace());
+                    if !ws.exists() {
+                        log::warn!("Cannot rename a workspace that does not exist");
+                        return;
+                    }
+                    if let Err(e) = ws.rename(&name) {
+                        log::warn!("Could not rename the workspace to {name}: {e}");
+                    }
+                })
+            }
+            Action::SetTitleFormat {
+                format,
+                toplevel_id,
+            } => {
+                let state = state.clone();
+                b.new(move || {
+                    let window = if let Some(id) = &toplevel_id {
+                        get_window_by_id(id)
+                    } else if let Some(window) = state.window.get() {
+                        match window {
+                            Some(window) => window,
+                            None => return,
+                        }
+                    } else {
+                        s.window()
+                    };
+                    if window.exists() {
+                        window.set_title_format(format.as_deref());
+                    }
+                })
             }
             Action::CopyMark(s, d) => {
                 let persistent = state.persistent.clone();

@@ -40,7 +40,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         ds.output
             .workspaces
             .iter_valid(LiveTL)
-            .map(|ws| ws.name.to_string())
+            .map(|ws| ws.name().to_string())
             .collect::<Vec<_>>()
     };
     tassert_eq!(names(), ["1", "2"]);
@@ -65,7 +65,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         tassert_eq!(d.output.id, ds.output.id);
         Ok::<_, TestError>(Some(Dest {
             highlight: d.highlight,
-            before: d.before.map(|ws| ws.name.to_string()),
+            before: d.before.map(|ws| ws.name().to_string()),
         }))
     };
 

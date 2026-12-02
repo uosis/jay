@@ -402,7 +402,7 @@ fn show_window(behavior: &mut CcBehavior<'_>, ui: &mut Ui, window: &dyn Toplevel
         label(ui, "ID", &*data.identifier.get().to_string());
         label(ui, "Title", &*data.title.borrow());
         if let Some(w) = data.workspace[LiveTL].get() {
-            label(ui, "Workspace", &*w.name);
+            label(ui, "Workspace", &*w.name());
         }
         match &data.kind {
             ToplevelType::Container => {

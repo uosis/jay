@@ -79,7 +79,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let Some(ws) = output.node_state[LiveTL].workspace.get() else {
         bail!("Output has no workspace");
     };
-    tassert_eq!(&*ws.name, "while-locked");
+    tassert_eq!(&*ws.name(), "while-locked");
     tassert!(!ws.node_visible(LiveTL));
 
     output.presented(0, 0, 0, 0, PF_HW_CLOCK | PF_VSYNC | PF_LOCKED, 0);

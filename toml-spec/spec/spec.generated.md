@@ -912,6 +912,99 @@ This table is a tagged union. The variant is determined by the `type` field. It 
 
     The value of this field should be a [MarkId](#types-MarkId).
 
+  - `toggle` (optional):
+
+    If this is `true` and the marked window already has the focus, the focus
+    returns to the window that had it before. This has no effect if `id` is
+    omitted.
+    
+    The default is `false`.
+
+    The value of this field should be a boolean.
+
+- `focus-output`:
+
+  Moves the keyboard focus to the closest output in a direction.
+  
+  - Example:
+  
+    ```toml
+    [shortcuts]
+    alt-ctrl-Right = { type = "focus-output", direction = "right" }
+    ```
+
+  The table has the following fields:
+
+  - `direction` (required):
+
+    The direction to search for the output.
+
+    The value of this field should be a [Direction](#types-Direction).
+
+- `rename-workspace`:
+
+  Gives a workspace another name.
+  
+  The workspace keeps its windows and its position on its output. Nothing happens
+  if a workspace with the new name exists already. Afterwards, the old name refers
+  to a new workspace again, which is created when it is first shown.
+  
+  - Example:
+  
+    ```toml
+    [shortcuts]
+    alt-F2 = { type = "rename-workspace", name = "mail" }
+    ```
+
+  The table has the following fields:
+
+  - `name` (required):
+
+    The new name.
+
+    The value of this field should be a string.
+
+  - `workspace` (optional):
+
+    The name of the workspace to rename.
+    
+    The default is the workspace that has the keyboard focus.
+
+    The value of this field should be a string.
+
+- `set-title-format`:
+
+  Changes how the title of a window is shown in title bars and to other programs.
+  
+  `%title` in the format is replaced by the title that the window sets itself.
+  This has no effect on X windows.
+  
+  In a window rule, this applies to the matched window. Elsewhere it applies to the
+  focused window unless `toplevel-id` is set.
+  
+  - Example:
+  
+    ```toml
+    [[windows]]
+    match.app-id = "mpv"
+    action = { type = "set-title-format", format = "[video] %title" }
+    ```
+
+  The table has the following fields:
+
+  - `format` (optional):
+
+    The format. If this is omitted, the format is removed and the title is shown as
+    the window sets it.
+
+    The value of this field should be a string.
+
+  - `toplevel-id` (optional):
+
+    The identifier of the window, as shown by `jay tree query`.
+
+    The value of this field should be a string.
+
 - `copy-mark`:
 
   Copies a mark.
@@ -5718,6 +5811,39 @@ The string should have one of the following values:
 - `focus-parent`:
 
   Focus the parent of the currently focused window.
+
+- `focus-child`:
+
+  Focus the child of the currently focused container that was focused most
+  recently. This undoes `focus-parent`.
+
+- `show-next-workspace`:
+
+  Show the next workspace of the output that has the keyboard focus. The workspaces
+  are visited in the order in which they are displayed and the sequence wraps around.
+
+- `show-prev-workspace`:
+
+  Like `show-next-workspace`, but in the opposite direction.
+
+- `show-last-workspace`:
+
+  Show the workspace that was shown before the current one, like the back-and-forth
+  feature of other window managers. Does nothing if that workspace no longer exists.
+
+- `move-to-next-workspace`:
+
+  Move the focused window to the next workspace of the output that has the keyboard
+  focus and show that workspace.
+
+- `move-to-prev-workspace`:
+
+  Like `move-to-next-workspace`, but in the opposite direction.
+
+- `move-to-last-workspace`:
+
+  Move the focused window to the workspace that was shown before the current one and
+  show that workspace.
 
 - `close`:
 

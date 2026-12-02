@@ -470,6 +470,55 @@ impl ConfigClient {
         self.send(&ClientMessage::SeatFocusTiles { seat });
     }
 
+    pub fn rename_workspace(&self, workspace: Workspace, name: &str) -> Result<(), String> {
+        let res = self.send_with_response(&ClientMessage::RenameWorkspace {
+            workspace,
+            name: name.to_string(),
+        });
+        get_response!(res, Err("No response".to_string()), RenameWorkspace { error });
+        match error {
+            None => Ok(()),
+            Some(e) => Err(e),
+        }
+    }
+
+    pub fn get_window_by_id(&self, id: &str) -> Window {
+        let res = self.send_with_response(&ClientMessage::GetWindowById { id: id.to_string() });
+        get_response!(res, Window(0), GetWindowById { window });
+        window
+    }
+
+    pub fn set_window_title_format(&self, window: Window, format: Option<&str>) {
+        self.send(&ClientMessage::SetWindowTitleFormat {
+            window,
+            format: format.map(|f| f.to_string()),
+        });
+    }
+
+    pub fn seat_focus_child(&self, seat: Seat) {
+        self.send(&ClientMessage::SeatFocusChild { seat });
+    }
+
+    pub fn seat_focus_output(&self, seat: Seat, direction: Direction) {
+        self.send(&ClientMessage::SeatFocusOutput { seat, direction });
+    }
+
+    pub fn seat_show_relative_workspace(&self, seat: Seat, forward: bool, move_window: bool) {
+        self.send(&ClientMessage::SeatShowRelativeWorkspace {
+            seat,
+            forward,
+            move_window,
+        });
+    }
+
+    pub fn seat_show_previous_workspace(&self, seat: Seat, move_window: bool) {
+        self.send(&ClientMessage::SeatShowPreviousWorkspace { seat, move_window });
+    }
+
+    pub fn seat_jump_to_mark_toggle(&self, seat: Seat, kc: u32) {
+        self.send(&ClientMessage::SeatJumpToMarkToggle { seat, kc });
+    }
+
     pub fn seat_focus(&self, seat: Seat, direction: Direction) {
         self.send(&ClientMessage::SeatFocus { seat, direction });
     }

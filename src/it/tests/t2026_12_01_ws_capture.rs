@@ -13,7 +13,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let ds = run.create_default_setup().await?;
     run.cfg.show_workspace(ds.seat.id(), "1")?;
     let ws = ds.output.workspace2()?;
-    tassert_eq!(ws.name.as_str(), "1");
+    tassert_eq!(ws.name().as_str(), "1");
     tassert!(ws.may_capture.get());
     tassert!(!ws.has_capture.get());
 

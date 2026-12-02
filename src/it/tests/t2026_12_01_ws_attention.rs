@@ -24,7 +24,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let win_b = client.create_window().await?;
     win_b.map2().await?;
     let ws2 = ds.output.workspace2()?;
-    tassert_eq!(ws2.name.as_str(), "2");
+    tassert_eq!(ws2.name().as_str(), "2");
 
     run.cfg.show_workspace(ds.seat.id(), "1")?;
     client.sync().await;

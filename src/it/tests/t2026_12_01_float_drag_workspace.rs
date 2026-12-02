@@ -51,7 +51,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     float.set_position(start);
     client.sync().await;
 
-    let ws_name = || float.node_workspace().map(|w| w.name.to_string());
+    let ws_name = || float.node_workspace().map(|w| w.name().to_string());
     let icon_ws = || icon.node_workspace().map(|w| w.id);
 
     ds.mouse.abs(

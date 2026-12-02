@@ -88,7 +88,7 @@ fn names(output: &OutputNode) -> Vec<String> {
     output
         .workspaces
         .iter_valid(LiveTL)
-        .map(|ws| ws.name.to_string())
+        .map(|ws| ws.name().to_string())
         .collect()
 }
 
@@ -150,9 +150,9 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     run.cfg
         .set_workspace_initial_connector("4", Some(own_connector))?;
     let ws = output.generate_normal_workspace();
-    tassert_eq!(&*ws.name, "4");
+    tassert_eq!(&*ws.name(), "4");
     let ws = output.generate_normal_workspace();
-    tassert_eq!(&*ws.name, "5");
+    tassert_eq!(&*ws.name(), "5");
 
     let dummy = run.state.dummy_output.get().unwrap();
     tassert!(!dummy.show_workspace(&ws));

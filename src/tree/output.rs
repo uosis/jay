@@ -782,7 +782,7 @@ impl OutputNode {
                 on_completed.clone(),
                 Some(texture_height),
                 &font,
-                &ws.name,
+                &ws.name(),
                 tc,
                 false,
                 scale,
@@ -795,7 +795,7 @@ impl OutputNode {
                 on_completed.clone(),
                 Some(texture_height),
                 &font,
-                &ws.name,
+                &ws.name(),
                 theme.colors.focused_title_text.get(),
                 false,
                 scale,
@@ -1023,7 +1023,7 @@ impl OutputNode {
                     wh.handle_destroyed();
                 }
                 old.clear();
-                self.state.workspaces.remove(&*old.name);
+                self.state.workspaces.remove(&*old.name());
                 self.state.trigger_cci(CCI_WORKSPACES);
             } else {
                 old.set_visible(false);
@@ -1130,7 +1130,7 @@ impl OutputNode {
     fn clear_old_overlay(&self, ws: Rc<WorkspaceNode>) {
         if ws.is_empty() {
             ws.clear();
-            self.state.workspaces.remove(&*ws.name);
+            self.state.workspaces.remove(&*ws.name());
             self.state.trigger_cci(CCI_WORKSPACES);
         } else {
             ws.set_visible(false);
@@ -1153,7 +1153,7 @@ impl OutputNode {
     ) -> Option<NodeRef<WorkspaceOutputLink>> {
         if self.state.workspace_display_order.get() == WorkspaceDisplayOrder::Sorted {
             for existing_ws in self.workspaces.iter_valid(LiveTL) {
-                if cmp(name, &existing_ws.name) == std::cmp::Ordering::Less {
+                if cmp(name, &existing_ws.name()) == std::cmp::Ordering::Less {
                     return Some(existing_ws);
                 }
             }
@@ -1538,7 +1538,7 @@ impl OutputNode {
     pub fn handle_workspace_display_order_update(self: &Rc<Self>) {
         if self.state.workspace_display_order.get() == WorkspaceDisplayOrder::Sorted {
             let mut workspaces: Vec<_> = self.workspaces.iter_valid(LiveTL).collect();
-            workspaces.sort_by(|a, b| cmp(&a.name, &b.name));
+            workspaces.sort_by(|a, b| cmp(&a.name(), &b.name()));
             for ws_ref in workspaces {
                 ws_ref.detach();
                 self.workspaces.add_last_existing(&ws_ref);

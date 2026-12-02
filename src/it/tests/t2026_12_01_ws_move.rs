@@ -14,7 +14,7 @@ fn names(output: &OutputNode) -> Vec<String> {
     output
         .workspaces
         .iter_valid(LiveTL)
-        .map(|w| w.name.to_string())
+        .map(|w| w.name().to_string())
         .collect()
 }
 
@@ -58,7 +58,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
 
     run.cfg.show_workspace(ds.seat.id(), "p")?;
     let wsp = a.workspace2()?;
-    tassert_eq!(wsp.name.as_str(), "p");
+    tassert_eq!(wsp.name().as_str(), "p");
     let client = run.create_client()?;
     let win = client.create_window().await?;
     win.map2().await?;

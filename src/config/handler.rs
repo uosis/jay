@@ -182,6 +182,7 @@ use std::cell::Cell;
 use std::fmt;
 use std::ops::Deref;
 use std::rc::Rc;
+use std::str::FromStr;
 use std::rc::Weak;
 use std::time::Duration;
 use std::time::SystemTime;
@@ -687,7 +688,7 @@ impl ConfigProxyHandler {
     fn handle_get_workspaces(&self) {
         let mut workspaces = vec![];
         for ws in self.state.workspaces.lock().values() {
-            workspaces.push(self.get_workspace_by_name(&ws.name, ws.ty));
+            workspaces.push(self.get_workspace_by_name(&ws.name(), ws.ty));
         }
         self.respond(Response::GetWorkspaces { workspaces });
     }
@@ -763,6 +764,75 @@ impl ConfigProxyHandler {
     fn handle_seat_focus(&self, seat: Seat, direction: Direction) -> Result<(), CphError> {
         let seat = self.get_seat(seat)?;
         seat.move_focus(direction.into());
+        Ok(())
+    }
+
+    fn handle_rename_workspace(&self, workspace: Workspace, name: &str) {
+        let res = match self.get_existing_workspace(workspace) {
+            Ok(Some(ws)) => self
+                .state
+                .rename_workspace(&ws, name)
+                .map_err(|e| e.to_string()),
+            Ok(None) => Err("The workspace does not exist".to_string()),
+            Err(e) => Err(ErrorFmt(e).to_string()),
+        };
+        self.respond(Response::RenameWorkspace { error: res.err() });
+    }
+
+    fn handle_get_window_by_id(&self, id: &str) {
+        let window = ToplevelIdentifier::from_str(id)
+            .ok()
+            .and_then(|id| self.state.toplevels.get(&id))
+            .and_then(|tl| tl.upgrade())
+            .map(|tl| self.tl_to_window(&*tl))
+            .unwrap_or(Window(0));
+        self.respond(Response::GetWindowById { window });
+    }
+
+    fn handle_set_window_title_format(
+        &self,
+        window: Window,
+        format: Option<String>,
+    ) -> Result<(), CphError> {
+        let tl = self.get_window(window)?;
+        tl.tl_data().set_title_format(format);
+        tl.tl_title_changed();
+        Ok(())
+    }
+
+    fn handle_seat_focus_child(&self, seat: Seat) -> Result<(), CphError> {
+        self.get_seat(seat)?.focus_child();
+        Ok(())
+    }
+
+    fn handle_seat_focus_output(&self, seat: Seat, direction: Direction) -> Result<(), CphError> {
+        self.get_seat(seat)?.focus_output(direction.into());
+        Ok(())
+    }
+
+    fn handle_seat_show_relative_workspace(
+        &self,
+        seat: Seat,
+        forward: bool,
+        move_window: bool,
+    ) -> Result<(), CphError> {
+        self.get_seat(seat)?
+            .show_relative_workspace(forward, move_window);
+        Ok(())
+    }
+
+    fn handle_seat_show_previous_workspace(
+        &self,
+        seat: Seat,
+        move_window: bool,
+    ) -> Result<(), CphError> {
+        self.get_seat(seat)?.show_previous_workspace(move_window);
+        Ok(())
+    }
+
+    fn handle_seat_jump_to_mark_toggle(&self, seat: Seat, kc: u32) -> Result<(), CphError> {
+        let seat = self.get_seat(seat)?;
+        seat.jump_to_mark_toggle(Keycode::from_evdev(kc));
         Ok(())
     }
 
@@ -1284,7 +1354,7 @@ impl ConfigProxyHandler {
         if !output.is_dummy
             && let Some(ws) = output.workspace()
         {
-            workspace = self.get_workspace_by_name(&ws.name, ws.ty);
+            workspace = self.get_workspace_by_name(&ws.name(), ws.ty);
         }
         self.respond(Response::GetSeatCursorWorkspace { workspace });
         Ok(())
@@ -1294,7 +1364,7 @@ impl ConfigProxyHandler {
         let seat = self.get_seat(seat)?;
         let mut workspace = Workspace(0);
         if let Some(ws) = seat.get_keyboard_workspace() {
-            workspace = self.get_workspace_by_name(&ws.name, ws.ty);
+            workspace = self.get_workspace_by_name(&ws.name(), ws.ty);
         }
         self.respond(Response::GetSeatKeyboardWorkspace { workspace });
         Ok(())
@@ -2072,7 +2142,7 @@ impl ConfigProxyHandler {
         let workspace = output.node_state[LiveTL]
             .workspace
             .get()
-            .map(|ws| self.get_workspace_by_name(&ws.name, ws.ty))
+            .map(|ws| self.get_workspace_by_name(&ws.name(), ws.ty))
             .unwrap_or(Workspace(0));
         self.respond(Response::GetConnectorActiveWorkspace { workspace });
         Ok(())
@@ -2083,7 +2153,7 @@ impl ConfigProxyHandler {
         let workspaces = output
             .workspaces
             .iter_valid(LiveTL)
-            .map(|ws| self.get_workspace_by_name(&ws.name, ws.ty))
+            .map(|ws| self.get_workspace_by_name(&ws.name(), ws.ty))
             .collect::<Vec<_>>();
         self.respond(Response::GetConnectorWorkspaces { workspaces });
         Ok(())
@@ -3394,7 +3464,7 @@ impl ConfigProxyHandler {
     fn handle_get_window_workspace(&self, window: Window) -> Result<(), CphError> {
         let workspace = self.get_window(window)?.tl_data().workspace[LiveTL]
             .get()
-            .map(|ws| self.get_workspace_by_name(&ws.name, ws.ty))
+            .map(|ws| self.get_workspace_by_name(&ws.name(), ws.ty))
             .unwrap_or(Workspace(0));
         self.respond(Response::GetWindowWorkspace { workspace });
         Ok(())
@@ -4535,6 +4605,32 @@ impl ConfigProxyHandler {
                 .handle_set_shortcut_repeat(seat, mods, sym, repeat)
                 .wrn("set_shortcut_repeat")?,
             ClientMessage::EnableLockedShortcuts => self.state.config_locked_shortcuts.set(true),
+            ClientMessage::RenameWorkspace { workspace, name } => {
+                self.handle_rename_workspace(workspace, &name)
+            }
+            ClientMessage::GetWindowById { id } => self.handle_get_window_by_id(&id),
+            ClientMessage::SetWindowTitleFormat { window, format } => self
+                .handle_set_window_title_format(window, format)
+                .wrn("set_window_title_format")?,
+            ClientMessage::SeatFocusChild { seat } => self
+                .handle_seat_focus_child(seat)
+                .wrn("seat_focus_child")?,
+            ClientMessage::SeatFocusOutput { seat, direction } => self
+                .handle_seat_focus_output(seat, direction)
+                .wrn("seat_focus_output")?,
+            ClientMessage::SeatShowRelativeWorkspace {
+                seat,
+                forward,
+                move_window,
+            } => self
+                .handle_seat_show_relative_workspace(seat, forward, move_window)
+                .wrn("seat_show_relative_workspace")?,
+            ClientMessage::SeatShowPreviousWorkspace { seat, move_window } => self
+                .handle_seat_show_previous_workspace(seat, move_window)
+                .wrn("seat_show_previous_workspace")?,
+            ClientMessage::SeatJumpToMarkToggle { seat, kc } => self
+                .handle_seat_jump_to_mark_toggle(seat, kc)
+                .wrn("seat_jump_to_mark_toggle")?,
             ClientMessage::CommandResult { id, error } => {
                 if let Some(command) = self.state.config_commands.remove(&id) {
                     match error {

@@ -29,7 +29,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let name = ds.output.node_state[LiveTL]
         .workspace
         .get()
-        .map(|ws| ws.name.clone());
+        .map(|ws| ws.name());
     tassert_eq!(name.as_deref().map(String::as_str), Some("1"));
 
     let pos = {
@@ -44,7 +44,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let name = ds.output.node_state[LiveTL]
         .workspace
         .get()
-        .map(|ws| ws.name.clone());
+        .map(|ws| ws.name());
     tassert_eq!(name.as_deref().map(String::as_str), Some("2"));
 
     Ok(())

@@ -1191,6 +1191,37 @@ pub enum ClientMessage<'a> {
         id: u64,
         error: Option<String>,
     },
+    SeatFocusChild {
+        seat: Seat,
+    },
+    SeatFocusOutput {
+        seat: Seat,
+        direction: Direction,
+    },
+    SeatShowRelativeWorkspace {
+        seat: Seat,
+        forward: bool,
+        move_window: bool,
+    },
+    SeatShowPreviousWorkspace {
+        seat: Seat,
+        move_window: bool,
+    },
+    SeatJumpToMarkToggle {
+        seat: Seat,
+        kc: u32,
+    },
+    RenameWorkspace {
+        workspace: Workspace,
+        name: String,
+    },
+    GetWindowById {
+        id: String,
+    },
+    SetWindowTitleFormat {
+        window: Window,
+        format: Option<String>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -1500,6 +1531,12 @@ pub enum Response {
     },
     GetDefaultMonoStyle {
         style: JcMonoStyle,
+    },
+    RenameWorkspace {
+        error: Option<String>,
+    },
+    GetWindowById {
+        window: Window,
     },
 }
 

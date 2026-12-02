@@ -384,13 +384,13 @@ impl IterDirView<OutputNode> for Workspaces {
     fn iter(t: &OutputNode, _key: u64, mut f: impl FnMut(&str, &Rc<Self::Value>)) {
         for node in t.workspaces.iter_valid(LiveTL) {
             let ws = &node.item;
-            f(&ws.name, ws);
+            f(&ws.name(), ws);
         }
     }
 
     fn get(t: &OutputNode, _key: u64, name: &str) -> Option<Rc<Self::Value>> {
         for node in t.workspaces.iter_valid(LiveTL) {
-            if node.item.name.as_str() == name {
+            if node.item.name().as_str() == name {
                 return Some(node.item.clone());
             }
         }
@@ -402,7 +402,7 @@ struct WorkspaceLink;
 
 impl FuseLinkView<WorkspaceNode> for WorkspaceLink {
     fn readlink(t: &WorkspaceNode, _key: u64, depth: u64, buf: &mut String) {
-        format_path_link(buf, depth, "workspaces", &t.name);
+        format_path_link(buf, depth, "workspaces", &t.name());
     }
 }
 

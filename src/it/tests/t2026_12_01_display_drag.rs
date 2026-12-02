@@ -14,7 +14,7 @@ fn workspace_names(output: &OutputNode) -> Vec<String> {
     output
         .workspaces
         .iter_valid(LiveTL)
-        .map(|ws| ws.name.to_string())
+        .map(|ws| ws.name().to_string())
         .collect()
 }
 

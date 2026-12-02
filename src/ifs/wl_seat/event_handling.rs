@@ -1141,6 +1141,18 @@ impl WlSeatGlobal {
         }
     }
 
+    /// Like `jump_to_mark`, but returns to the previously focused window if the marked
+    /// window already has the focus.
+    pub fn jump_to_mark_toggle(self: &Rc<Self>, kc: Keycode) {
+        if let Some(node) = self.marks.get(&kc)
+            && node.node_id() == self.keyboard_node.get().node_id()
+        {
+            self.focus_prev();
+            return;
+        }
+        self.jump_to_mark(kc);
+    }
+
     pub fn copy_mark(self: &Rc<Self>, src: Keycode, dst: Keycode) {
         if let Some(node) = self.marks.get(&src) {
             self.create_mark_(dst, node);

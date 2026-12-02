@@ -90,6 +90,14 @@ pub enum MonoStyle {
 /// This is the same as `XDG_TOPLEVEL | X_WINDOW`.
 pub const CLIENT_WINDOW: WindowType = WindowType(XDG_TOPLEVEL.0 | X_WINDOW.0);
 
+/// Returns the window with the given identifier.
+///
+/// The identifier is the one returned by [`Window::id`]. If there is no such window,
+/// [`Window::exists`] returns false.
+pub fn get_window_by_id(id: &str) -> Window {
+    get!(Window(0)).get_window_by_id(id)
+}
+
 impl Window {
     /// Returns whether the window exists.
     pub fn exists(self) -> bool {
@@ -130,6 +138,15 @@ impl Window {
     /// This is the identifier used in the `ext-foreign-toplevel-list-v1` protocol.
     pub fn id(self) -> String {
         get!().window_id(self)
+    }
+
+    /// Sets how the title of the window is shown.
+    ///
+    /// `%title` in the format is replaced by the title that the window sets. If the format
+    /// is `None`, the title is shown unchanged. This affects the title bars and the
+    /// titles exposed to other programs. It has no effect on X windows.
+    pub fn set_title_format(self, format: Option<&str>) {
+        get!().set_window_title_format(self, format)
     }
 
     /// Returns whether this window is visible.

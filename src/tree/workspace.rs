@@ -41,6 +41,7 @@ use crate::tree::WorkspaceDisplayOrder;
 use crate::tree::calculate_float_position;
 use crate::tree::container::ContainerNode;
 use crate::tree::walker::NodeVisitor;
+use numeric_sort::cmp;
 use crate::utils::clonecell::CloneCell;
 use crate::utils::copyhashmap::CopyHashMap;
 use crate::utils::event_listener::EventListener;
@@ -95,8 +96,8 @@ pub struct WorkspaceNode {
     pub ty: WorkspaceType,
     pub stacked: LinkedList<Rc<dyn StackedNode>>,
     pub seat_state: NodeSeatState,
-    pub name: Rc<String>,
-    pub name_hash: WorkspaceNameHash,
+    name: CloneCell<Rc<String>>,
+    name_hash: Cell<WorkspaceNameHash>,
     pub visible_on_desired_output: Cell<bool>,
     pub desired_output: CloneCell<Rc<OutputId>>,
     pub jay_workspaces: CopyHashMap<(ClientId, JayWorkspaceId), Rc<JayWorkspace>>,
@@ -147,9 +148,69 @@ pub trait WorkspaceEventListener {
         let _ = old;
         let _ = new;
     }
+
+    /// The name of the workspace changed.
+    fn renamed(self: Rc<Self>, ws: &Rc<WorkspaceNode>) {
+        let _ = ws;
+    }
 }
 
 impl WorkspaceNode {
+    pub fn name(&self) -> Rc<String> {
+        self.name.get()
+    }
+
+    pub fn name_hash(&self) -> WorkspaceNameHash {
+        self.name_hash.get()
+    }
+
+    /// Changes the name of the workspace.
+    ///
+    /// The caller must have updated `State::workspaces`.
+    pub fn set_name(self: &Rc<Self>, name: &str) {
+        self.name.set(Rc::new(name.to_string()));
+        self.name_hash.set(WorkspaceNameHash::hash(name));
+        let output = self.node_state[LiveTL].output.get();
+        if output.is_dummy {
+            return;
+        }
+        // Keep the workspaces of the output sorted.
+        if self.state.workspace_display_order.get() == WorkspaceDisplayOrder::Sorted
+            && let Some(current) = self.node_state[LiveTL].output_link.get()
+        {
+            let before = output.workspaces.iter_valid(LiveTL).find(|other| {
+                other.id != self.id && cmp(name, &other.name()) == std::cmp::Ordering::Less
+            });
+            let next = current.next_valid(LiveTL);
+            let in_place = match (&before, &next) {
+                (Some(b), Some(n)) => b.id == n.id,
+                (None, None) => true,
+                _ => false,
+            };
+            if !in_place {
+                let data = TreeLink::new(self.clone());
+                let link = match before {
+                    Some(before) => before.prepend(data),
+                    None => output.workspaces.add_last(data),
+                };
+                self.set_ns_output_link(Some(link));
+            }
+        }
+        for jw in self.jay_workspaces.lock().values() {
+            jw.send_name(self);
+            jw.send_done();
+        }
+        for wh in self.ext_workspaces.lock().values() {
+            wh.handle_name_changed(name);
+        }
+        *self.title_texture.borrow_mut() = None;
+        // Window rules can match on the workspace name.
+        self.listeners.for_each(|listener| {
+            listener.renamed(self);
+        });
+        output.schedule_update_render_data();
+    }
+
     pub fn new(output: &Rc<OutputNode>, name: &str, ty: WorkspaceType) -> Rc<Self> {
         let state = &output.state;
         let slf = Rc::<Self>::new_cyclic(|slf| Self {
@@ -158,8 +219,8 @@ impl WorkspaceNode {
             ty,
             stacked: Default::default(),
             seat_state: Default::default(),
-            name: Rc::new(name.to_string()),
-            name_hash: WorkspaceNameHash::hash(name),
+            name: CloneCell::new(Rc::new(name.to_string())),
+            name_hash: Cell::new(WorkspaceNameHash::hash(name)),
             visible_on_desired_output: Default::default(),
             desired_output: CloneCell::new(output.global.output_id.clone()),
             jay_workspaces: Default::default(),
@@ -710,7 +771,7 @@ pub fn move_ws_to_output(ws: &Rc<WorkspaceNode>, target: &Rc<OutputNode>, config
     ws.set_output(&target);
     let before = if target.state.workspace_display_order.get() == WorkspaceDisplayOrder::Sorted {
         target
-            .find_workspace_insertion_point(&ws.name)
+            .find_workspace_insertion_point(&ws.name())
             .map(|nr| nr.item.clone())
     } else {
         config.before

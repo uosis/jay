@@ -20,7 +20,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     client.sync().await;
 
     let ns = &ds.output.node_state[LiveTL];
-    let ws_name = || ns.workspace.get().map(|ws| ws.name.to_string());
+    let ws_name = || ns.workspace.get().map(|ws| ws.name().to_string());
     tassert_eq!(ws_name().as_deref(), Some("2"));
 
     let tablet = run.backend.create_tablet("tablet");

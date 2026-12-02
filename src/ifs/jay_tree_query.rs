@@ -181,7 +181,7 @@ impl JayTreeQuery {
             title: &data.title.borrow(),
         });
         if let Some(w) = data.workspace[LiveTL].get() {
-            self.send_workspace_name(&w.name);
+            self.send_workspace_name(&w.name());
         }
         match &data.kind {
             ToplevelType::Container => {}
@@ -252,7 +252,7 @@ impl JayTreeQuery {
         if let Some(ws) = data.workspace[LiveTL].get() {
             self.client.event(Workspace {
                 self_id: self.id,
-                name: &ws.name,
+                name: &ws.name(),
             });
         }
         if self.version >= CONTENT_TYPE_SINCE
@@ -455,7 +455,10 @@ impl tree::NodeVisitorBase for Visitor<'_> {
         let s = self.0;
         s.send_start(TREE_TY_WORKSPACE);
         s.send_node_position(&**node);
-        s.send_workspace_name(&node.name);
+        s.send_workspace_name(&node.name());
+        if node.node_state[LiveTL].visible.get() {
+            s.client.event(Visible { self_id: s.id });
+        }
         let o = node.node_state[LiveTL].output.get();
         if !o.is_dummy {
             s.send_output_name(&o.global.connector.name);

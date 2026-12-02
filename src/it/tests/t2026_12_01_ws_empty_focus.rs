@@ -17,7 +17,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     run.cfg.show_workspace(ds.seat.id(), "1")?;
     run.sync().await;
     let ws = ds.output.workspace2()?;
-    tassert_eq!(ws.name.as_str(), "1");
+    tassert_eq!(ws.name().as_str(), "1");
     tassert_eq!(ds.seat.get_keyboard_node().node_id(), ws.node_id());
 
     let expected = run.cfg.get_workspace("1")?;

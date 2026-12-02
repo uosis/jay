@@ -854,6 +854,10 @@ impl WorkspaceEventListener for XdgToplevel {
     ) {
         self.toplevel_data.workspace_output_changed(old, new);
     }
+
+    fn renamed(self: Rc<Self>, _ws: &Rc<WorkspaceNode>) {
+        self.toplevel_data.workspace_renamed();
+    }
 }
 
 impl XdgSurfaceExt for XdgToplevel {

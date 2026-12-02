@@ -46,7 +46,7 @@ impl workspace_node::Dir for WorkspaceNode {
     }
 
     fn read_name(&self, buf: &mut String, ctx: &StrCtx<'_>) {
-        self.name.as_str().str_fmt(buf, ctx);
+        self.name().as_str().str_fmt(buf, ctx);
     }
 
     fn readlink_output(&self, depth: u64, buf: &mut String) {

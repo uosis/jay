@@ -609,6 +609,10 @@ impl WorkspaceEventListener for Xwindow {
     ) {
         self.toplevel_data.workspace_output_changed(old, new);
     }
+
+    fn renamed(self: Rc<Self>, _ws: &Rc<WorkspaceNode>) {
+        self.toplevel_data.workspace_renamed();
+    }
 }
 
 impl StackedNode for Xwindow {

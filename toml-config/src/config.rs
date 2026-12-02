@@ -86,6 +86,9 @@ pub enum SimpleCommand {
     DisablePointerConstraint,
     Focus(Direction),
     FocusParent,
+    FocusChild,
+    ShowRelativeWorkspace { forward: bool, move_window: bool },
+    ShowLastWorkspace { move_window: bool },
     Move(Direction),
     None,
     Quit,
@@ -224,7 +227,18 @@ pub enum Action {
         name: String,
     },
     CreateMark(u32),
-    JumpToMark(u32),
+    JumpToMark(u32, bool),
+    FocusOutput {
+        direction: Direction,
+    },
+    RenameWorkspace {
+        name: String,
+        workspace: Option<Rc<WorkspaceSlot>>,
+    },
+    SetTitleFormat {
+        format: Option<String>,
+        toplevel_id: Option<String>,
+    },
     CopyMark(u32, u32),
     SetMode {
         name: String,

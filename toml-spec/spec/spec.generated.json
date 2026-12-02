@@ -603,6 +603,68 @@
                 "id": {
                   "description": "The identifier of the mark.\n\nIf this field is omitted, the next pressed key identifies the mark.\n",
                   "$ref": "#/$defs/MarkId"
+                },
+                "toggle": {
+                  "type": "boolean",
+                  "description": "If this is `true` and the marked window already has the focus, the focus\nreturns to the window that had it before. This has no effect if `id` is\nomitted.\n\nThe default is `false`.\n"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            {
+              "description": "Moves the keyboard focus to the closest output in a direction.\n\n- Example:\n\n  ```toml\n  [shortcuts]\n  alt-ctrl-Right = { type = \"focus-output\", direction = \"right\" }\n  ```\n",
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "focus-output"
+                },
+                "direction": {
+                  "description": "The direction to search for the output.",
+                  "$ref": "#/$defs/Direction"
+                }
+              },
+              "required": [
+                "type",
+                "direction"
+              ]
+            },
+            {
+              "description": "Gives a workspace another name.\n\nThe workspace keeps its windows and its position on its output. Nothing happens\nif a workspace with the new name exists already. Afterwards, the old name refers\nto a new workspace again, which is created when it is first shown.\n\n- Example:\n\n  ```toml\n  [shortcuts]\n  alt-F2 = { type = \"rename-workspace\", name = \"mail\" }\n  ```\n",
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "rename-workspace"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The new name."
+                },
+                "workspace": {
+                  "type": "string",
+                  "description": "The name of the workspace to rename.\n\nThe default is the workspace that has the keyboard focus.\n"
+                }
+              },
+              "required": [
+                "type",
+                "name"
+              ]
+            },
+            {
+              "description": "Changes how the title of a window is shown in title bars and to other programs.\n\n`%title` in the format is replaced by the title that the window sets itself.\nThis has no effect on X windows.\n\nIn a window rule, this applies to the matched window. Elsewhere it applies to the\nfocused window unless `toplevel-id` is set.\n\n- Example:\n\n  ```toml\n  [[windows]]\n  match.app-id = \"mpv\"\n  action = { type = \"set-title-format\", format = \"[video] %title\" }\n  ```\n",
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "set-title-format"
+                },
+                "format": {
+                  "type": "string",
+                  "description": "The format. If this is omitted, the format is removed and the title is shown as\nthe window sets it.\n"
+                },
+                "toplevel-id": {
+                  "type": "string",
+                  "description": "The identifier of the window, as shown by `jay tree query`.\n"
                 }
               },
               "required": [
@@ -2709,6 +2771,13 @@
         "enter-fullscreen",
         "exit-fullscreen",
         "focus-parent",
+        "focus-child",
+        "show-next-workspace",
+        "show-prev-workspace",
+        "show-last-workspace",
+        "move-to-next-workspace",
+        "move-to-prev-workspace",
+        "move-to-last-workspace",
         "close",
         "disable-pointer-constraint",
         "toggle-floating",

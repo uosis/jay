@@ -133,6 +133,14 @@ alt-shift-r = "reload-config-toml"
   inherited mode bindings)
 - `disable-pointer-constraint` -- release a pointer lock/confinement
 - `focus-parent` -- move focus to the parent container
+- `focus-child` -- move focus back to the child of the focused container that
+  was focused most recently (undoes `focus-parent`)
+- `show-next-workspace`, `show-prev-workspace` -- show the next or previous
+  workspace of the focused output, in display order, wrapping around
+- `show-last-workspace` -- show the workspace that was shown before the current
+  one (back-and-forth)
+- `move-to-next-workspace`, `move-to-prev-workspace`, `move-to-last-workspace`
+  -- like the three actions above, but the focused window comes along
 - `hide-overlays` -- hide all visible [overlays](../overlays.md)
 - `toggle-bar`, `show-bar`, `hide-bar` -- control the status bar
 - `open-control-center` -- open the Jay control center GUI
@@ -222,6 +230,38 @@ logo-ctrl-shift-Left = {
     type = "move-to-output",
     direction = "left",
 }
+```
+
+### Focusing outputs
+
+The `focus-output` action moves the keyboard focus to the closest output in a
+direction:
+
+```toml
+[shortcuts]
+logo-ctrl-Right = { type = "focus-output", direction = "right" }
+logo-ctrl-Left = { type = "focus-output", direction = "left" }
+```
+
+### Renaming workspaces
+
+The `rename-workspace` action renames the focused workspace (or the one named
+by `workspace`). Its windows stay where they are:
+
+```toml
+[shortcuts]
+alt-F2 = { type = "rename-workspace", name = "mail" }
+```
+
+### Changing window titles
+
+The `set-title-format` action changes how the title of a window is displayed.
+`%title` stands for the title the window itself sets:
+
+```toml
+[[windows]]
+match.app-id = "mpv"
+action = { type = "set-title-format", format = "[video] %title" }
 ```
 
 ### Resizing windows
@@ -588,6 +628,14 @@ Mark IDs can be identified by a key name (`id.key`) or by an arbitrary string
 [shortcuts]
 alt-shift-b = { type = "create-mark", id.name = "browser" }
 alt-b       = { type = "jump-to-mark", id.name = "browser" }
+```
+
+With `toggle = true`, `jump-to-mark` returns to the previously focused window
+if the marked window already has the focus:
+
+```toml
+[shortcuts]
+alt-1 = { type = "jump-to-mark", id.key = "1", toggle = true }
 ```
 
 Key names use Linux input event code names with the `KEY_` prefix removed, all

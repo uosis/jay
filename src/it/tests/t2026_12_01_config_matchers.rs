@@ -328,7 +328,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     };
 
     let ws_name = match w1.tl.server.tl_data().workspace[LiveTL].get() {
-        Some(ws) => ws.name.to_string(),
+        Some(ws) => ws.name().to_string(),
         None => bail!("window has no workspace"),
     };
     let workspace = cfg.get_workspace(&ws_name)?;

@@ -192,6 +192,25 @@ impl ActionParser<'_, '_, '_> {
             "enter-fullscreen" => SetFullscreen(true),
             "exit-fullscreen" => SetFullscreen(false),
             "focus-parent" => FocusParent,
+            "focus-child" => FocusChild,
+            "show-next-workspace" => ShowRelativeWorkspace {
+                forward: true,
+                move_window: false,
+            },
+            "show-prev-workspace" => ShowRelativeWorkspace {
+                forward: false,
+                move_window: false,
+            },
+            "show-last-workspace" => ShowLastWorkspace { move_window: false },
+            "move-to-next-workspace" => ShowRelativeWorkspace {
+                forward: true,
+                move_window: true,
+            },
+            "move-to-prev-workspace" => ShowRelativeWorkspace {
+                forward: false,
+                move_window: true,
+            },
+            "move-to-last-workspace" => ShowLastWorkspace { move_window: true },
             "close" => Close,
             "disable-pointer-constraint" => DisablePointerConstraint,
             "toggle-floating" => ToggleFloating,
@@ -673,7 +692,7 @@ impl ActionParser<'_, '_, '_> {
     }
 
     fn parse_jump_to_mark(&mut self, ext: &mut Extractor<'_, '_, '_>) -> ParseResult<Self> {
-        let (id,) = ext.extract((opt(val("id")),))?;
+        let (id, toggle) = ext.extract((opt(val("id")), opt(bol("toggle"))))?;
         let Some(id) = id else {
             return Ok(Action::SimpleCommand {
                 cmd: SimpleCommand::JumpToMark,
@@ -682,7 +701,30 @@ impl ActionParser<'_, '_, '_> {
         let id = id
             .parse(&mut MarkIdParser(self.0))
             .map_spanned_err(ActionParserError::JumpToMark)?;
-        Ok(Action::JumpToMark(id))
+        Ok(Action::JumpToMark(id, toggle.despan().unwrap_or(false)))
+    }
+
+    fn parse_rename_workspace(&mut self, ext: &mut Extractor<'_, '_, '_>) -> ParseResult<Self> {
+        let (name, workspace) = ext.extract((str("name"), opt(str("workspace"))))?;
+        Ok(Action::RenameWorkspace {
+            name: name.value.to_string(),
+            workspace: workspace
+                .despan()
+                .map(|ws| self.0.get_workspace_slot(ws)),
+        })
+    }
+
+    fn parse_set_title_format(&mut self, ext: &mut Extractor<'_, '_, '_>) -> ParseResult<Self> {
+        let (format, toplevel_id) = ext.extract((opt(str("format")), opt(str("toplevel-id"))))?;
+        Ok(Action::SetTitleFormat {
+            format: format.despan().map(|f| f.to_string()),
+            toplevel_id: toplevel_id.despan().map(|f| f.to_string()),
+        })
+    }
+
+    fn parse_focus_output(&mut self, ext: &mut Extractor<'_, '_, '_>) -> ParseResult<Self> {
+        let direction = Self::parse_direction(ext.extract(str("direction"))?)?;
+        Ok(Action::FocusOutput { direction })
     }
 
     fn parse_copy_mark(&mut self, ext: &mut Extractor<'_, '_, '_>) -> ParseResult<Self> {
@@ -855,6 +897,9 @@ impl Parser for ActionParser<'_, '_, '_> {
             "named" => self.parse_named_action(&mut ext),
             "create-mark" => self.parse_create_mark(&mut ext),
             "jump-to-mark" => self.parse_jump_to_mark(&mut ext),
+            "focus-output" => self.parse_focus_output(&mut ext),
+            "rename-workspace" => self.parse_rename_workspace(&mut ext),
+            "set-title-format" => self.parse_set_title_format(&mut ext),
             "copy-mark" => self.parse_copy_mark(&mut ext),
             "push-mode" => self.parse_push_mode(&mut ext),
             "latch-mode" => self.parse_latch_mode(&mut ext),

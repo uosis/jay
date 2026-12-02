@@ -33,7 +33,7 @@ impl WorkspacesPane {
 
     pub fn show(&mut self, ui: &mut Ui) {
         let mut ws: Vec<_> = self.state.workspaces.lock().values().cloned().collect();
-        ws.sort_unstable_by_key(|ws| ws.name.clone());
+        ws.sort_unstable_by_key(|ws| ws.name().clone());
         let mut outputs: Vec<_> = self.state.root.outputs.lock().values().cloned().collect();
         outputs.sort_unstable_by_key(|o| o.global.connector.name.clone());
         for ws in ws {
@@ -53,7 +53,7 @@ impl WorkspacesPane {
                 },
             );
             layout_job.append(
-                &ws.name,
+                &ws.name(),
                 10.0,
                 TextFormat {
                     color: ui.style().visuals.widgets.active.text_color(),

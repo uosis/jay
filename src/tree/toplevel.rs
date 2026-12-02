@@ -486,7 +486,10 @@ pub struct ToplevelData {
     fullscrceen_data: RefCell<Option<FullscreenedData>>,
     pub workspace: SplitView<CloneCell<Option<Rc<WorkspaceNode>>>>,
     workspace_type: SplitView<Cell<Option<WorkspaceType>>>,
+    /// The title shown to users: `raw_title` formatted with `title_format`.
     pub title: RefCell<String>,
+    raw_title: RefCell<String>,
+    title_format: RefCell<Option<String>>,
     pub parent: CloneCell<Option<Rc<dyn ContainingNode>>>,
     mapped_during_iteration: Cell<u64>,
     pub content_size: Cell<Rect>,
@@ -567,6 +570,8 @@ impl ToplevelData {
             fullscrceen_data: Default::default(),
             workspace: Default::default(),
             workspace_type: Default::default(),
+            raw_title: RefCell::new(title.clone()),
+            title_format: Default::default(),
             title: RefCell::new(title),
             parent: Default::default(),
             mapped_during_iteration: Cell::new(0),
@@ -877,7 +882,27 @@ impl ToplevelData {
     }
 
     pub fn set_title(&self, title: &str) {
-        *self.title.borrow_mut() = title.to_string();
+        *self.raw_title.borrow_mut() = title.to_string();
+        self.update_title();
+    }
+
+    /// Sets the format of the title. `%title` is replaced by the title the window set.
+    ///
+    /// The caller has to call `tl_title_changed` afterwards.
+    pub fn set_title_format(&self, format: Option<String>) {
+        *self.title_format.borrow_mut() = format;
+        self.update_title();
+    }
+
+    fn update_title(&self) {
+        let raw = self.raw_title.borrow();
+        let title = match &*self.title_format.borrow() {
+            Some(format) => format.replace("%title", &raw),
+            None => raw.clone(),
+        };
+        drop(raw);
+        *self.title.borrow_mut() = title.clone();
+        let title = &*title;
         for handle in self.handles.lock().values() {
             handle.send_title(title);
             handle.send_done();
@@ -1179,6 +1204,10 @@ impl ToplevelData {
                 self.is_overlay_root_container[RenderTL].set(o);
             }
         }
+    }
+
+    pub fn workspace_renamed(&self) {
+        self.property_changed(TL_CHANGED_WORKSPACE);
     }
 
     pub fn workspace_output_changed(&self, prev: &Rc<OutputNode>, new: &Rc<OutputNode>) {

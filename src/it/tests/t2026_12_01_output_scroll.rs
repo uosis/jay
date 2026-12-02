@@ -24,7 +24,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         ds.output.node_state[LiveTL]
             .workspace
             .get()
-            .map(|ws| ws.name.to_string())
+            .map(|ws| ws.name().to_string())
     };
     tassert_eq!(ws_name().as_deref(), Some("1"));
 

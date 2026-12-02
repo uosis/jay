@@ -137,7 +137,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         ds.output.node_state[LiveTL]
             .workspace
             .get()
-            .map(|ws| ws.name.to_string()),
+            .map(|ws| ws.name().to_string()),
         Some("a".to_string())
     );
 
@@ -174,7 +174,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let win_ws = || {
         w1.tl.server.tl_data().workspace[LiveTL]
             .get()
-            .map(|ws| ws.name.to_string())
+            .map(|ws| ws.name().to_string())
     };
     tassert_eq!(win_ws(), Some("b".to_string()));
 

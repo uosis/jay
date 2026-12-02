@@ -388,6 +388,35 @@ impl Seat {
         get!().seat_focus_tiles(self)
     }
 
+    /// Focuses the child of the focused container that had the focus most recently.
+    ///
+    /// This undoes [`Seat::focus_parent`].
+    pub fn focus_child(self) {
+        get!().seat_focus_child(self)
+    }
+
+    /// Moves the keyboard focus to the closest output in the specified direction.
+    pub fn focus_output(self, direction: Direction) {
+        get!().seat_focus_output(self, direction)
+    }
+
+    /// Shows the next or previous workspace of the output that has the keyboard focus.
+    ///
+    /// The workspaces are visited in the order in which they are displayed and the
+    /// sequence wraps around. If `move_window` is true, the focused window moves to the
+    /// workspace.
+    pub fn show_relative_workspace(self, forward: bool, move_window: bool) {
+        get!().seat_show_relative_workspace(self, forward, move_window)
+    }
+
+    /// Shows the workspace that was shown before the current one.
+    ///
+    /// Does nothing if that workspace no longer exists. If `move_window` is true, the
+    /// focused window moves to the workspace.
+    pub fn show_previous_workspace(self, move_window: bool) {
+        get!().seat_show_previous_workspace(self, move_window)
+    }
+
     /// Moves the keyboard focus of the seat in the specified direction.
     pub fn focus(self, direction: Direction) {
         get!().seat_focus(self, direction)
@@ -739,6 +768,12 @@ impl Seat {
     /// less than `u32::MAX - 8`.
     pub fn create_mark(self, kc: Option<u32>) {
         get!().seat_create_mark(self, kc);
+    }
+
+    /// Like [`Seat::jump_to_mark`], but returns to the previously focused window if the
+    /// marked window already has the focus.
+    pub fn jump_to_mark_toggle(self, kc: u32) {
+        get!().seat_jump_to_mark_toggle(self, kc);
     }
 
     /// Moves the keyboard focus to a window identified by a mark.

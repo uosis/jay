@@ -32,7 +32,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     win1.map2().await?;
 
     let ws = ds.output.workspace2()?;
-    tassert_eq!(ws.name.as_str(), "1");
+    tassert_eq!(ws.name().as_str(), "1");
     let dir = ws.clone().node_debugfs();
     tassert_eq!(
         dfs_read(&dir, &["node_visible"])?,

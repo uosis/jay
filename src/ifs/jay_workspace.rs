@@ -38,10 +38,10 @@ impl JayWorkspace {
         });
     }
 
-    fn send_name(&self, ws: &WorkspaceNode) {
+    pub fn send_name(&self, ws: &WorkspaceNode) {
         self.client.event(Name {
             self_id: self.id,
-            name: &ws.name,
+            name: &ws.name(),
         });
     }
 

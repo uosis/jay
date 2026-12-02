@@ -482,7 +482,7 @@ impl ToplevelSession {
     }
 
     pub fn set_workspace(self: &Rc<Self>, ws: &WorkspaceNode, data: &ToplevelData) {
-        let hash = Some(ws.name_hash);
+        let hash = Some(ws.name_hash());
         let ty = Some(ws.ty);
         if (hash, ty)
             == (
@@ -493,7 +493,7 @@ impl ToplevelSession {
             return;
         }
         self.state.workspace_name_hash.set(hash);
-        self.state.workspace.set(Some(ws.name.clone()));
+        self.state.workspace.set(Some(ws.name().clone()));
         self.state.workspace_ty.set(ty);
         self.state_changed();
         self.set_output(&ws.node_state[LiveTL].output.get(), data);

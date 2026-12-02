@@ -53,7 +53,7 @@ impl NodeVisitorBase for Visitor {
     }
 
     fn visit_workspace(&mut self, node: &Rc<WorkspaceNode>) {
-        self.workspaces.push(node.name.to_string());
+        self.workspaces.push(node.name().to_string());
     }
 }
 

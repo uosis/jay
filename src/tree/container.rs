@@ -1600,6 +1600,11 @@ impl ContainerNode {
         )
     }
 
+    /// The child of this container that was focused most recently.
+    pub fn last_active_child(&self) -> Option<Rc<dyn ToplevelNode>> {
+        self.focus_history.last().map(|c| c.node.clone())
+    }
+
     pub fn move_focus_from_child(
         self: Rc<Self>,
         seat: &Rc<WlSeatGlobal>,

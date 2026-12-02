@@ -1167,7 +1167,16 @@ impl State {
                     }));
             }
         }
+        let old_workspace = output.node_state[LiveTL].workspace.get();
         let did_change = output.show_workspace(&ws);
+        if did_change
+            && ws.ty == WorkspaceType::Normal
+            && let Some(seat) = seat
+            && let Some(old) = old_workspace
+            && old.id != ws.id
+        {
+            seat.set_previous_workspace(Some(old.name().clone()));
+        }
         let mut did_focus = false;
         if !pinned_is_focused && let Some(seat) = seat {
             did_focus = ws.do_focus(seat, Direction::Unspecified);
@@ -1905,6 +1914,33 @@ impl State {
         }
     }
 
+    /// Gives a normal workspace a new name.
+    pub fn rename_workspace(
+        &self,
+        ws: &Rc<WorkspaceNode>,
+        name: &str,
+    ) -> Result<(), RenameWorkspaceError> {
+        if ws.ty != WorkspaceType::Normal {
+            return Err(RenameWorkspaceError::NotNormal);
+        }
+        if name.is_empty() {
+            return Err(RenameWorkspaceError::Empty);
+        }
+        let old = ws.name();
+        if *old == name {
+            return Ok(());
+        }
+        if self.workspaces.contains(name) {
+            return Err(RenameWorkspaceError::Exists);
+        }
+        self.workspaces.remove(&*old);
+        self.workspaces.set(name.to_string(), ws.clone());
+        ws.set_name(name);
+        self.trigger_cci(CCI_WORKSPACES);
+        self.tree_changed();
+        Ok(())
+    }
+
     pub fn find_output_in_direction(
         &self,
         source_output: &OutputNode,
@@ -2499,4 +2535,14 @@ impl Transactionable for State {
             }
         }
     }
+}
+
+#[derive(Debug, Error)]
+pub enum RenameWorkspaceError {
+    #[error("Only normal workspaces can be renamed")]
+    NotNormal,
+    #[error("The name is empty")]
+    Empty,
+    #[error("A workspace with this name already exists")]
+    Exists,
 }

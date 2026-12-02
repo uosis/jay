@@ -130,7 +130,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     tassert_eq!(children(window1)?, vec![]);
 
     let ws_name = match w1.tl.server.tl_data().workspace[LiveTL].get() {
-        Some(ws) => ws.name.clone(),
+        Some(ws) => ws.name().clone(),
         None => bail!("window has no workspace"),
     };
     let ws_node = match run.state.workspaces.get(ws_name.as_str()) {

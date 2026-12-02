@@ -876,6 +876,85 @@ Action:
                 If this field is omitted, the next pressed key identifies the mark.
               required: false
               ref: MarkId
+            toggle:
+              description: |
+                If this is `true` and the marked window already has the focus, the focus
+                returns to the window that had it before. This has no effect if `id` is
+                omitted.
+                
+                The default is `false`.
+              required: false
+              kind: boolean
+        focus-output:
+          description: |
+            Moves the keyboard focus to the closest output in a direction.
+            
+            - Example:
+            
+              ```toml
+              [shortcuts]
+              alt-ctrl-Right = { type = "focus-output", direction = "right" }
+              ```
+          fields:
+            direction:
+              description: The direction to search for the output.
+              required: true
+              ref: Direction
+        rename-workspace:
+          description: |
+            Gives a workspace another name.
+            
+            The workspace keeps its windows and its position on its output. Nothing happens
+            if a workspace with the new name exists already. Afterwards, the old name refers
+            to a new workspace again, which is created when it is first shown.
+            
+            - Example:
+            
+              ```toml
+              [shortcuts]
+              alt-F2 = { type = "rename-workspace", name = "mail" }
+              ```
+          fields:
+            name:
+              description: The new name.
+              required: true
+              kind: string
+            workspace:
+              description: |
+                The name of the workspace to rename.
+                
+                The default is the workspace that has the keyboard focus.
+              required: false
+              kind: string
+        set-title-format:
+          description: |
+            Changes how the title of a window is shown in title bars and to other programs.
+            
+            `%title` in the format is replaced by the title that the window sets itself.
+            This has no effect on X windows.
+            
+            In a window rule, this applies to the matched window. Elsewhere it applies to the
+            focused window unless `toplevel-id` is set.
+            
+            - Example:
+            
+              ```toml
+              [[windows]]
+              match.app-id = "mpv"
+              action = { type = "set-title-format", format = "[video] %title" }
+              ```
+          fields:
+            format:
+              description: |
+                The format. If this is omitted, the format is removed and the title is shown as
+                the window sets it.
+              required: false
+              kind: string
+            toplevel-id:
+              description: |
+                The identifier of the window, as shown by `jay tree query`.
+              required: false
+              kind: string
         copy-mark:
           description: |
             Copies a mark.
@@ -1571,6 +1650,30 @@ SimpleActionName:
       description: Makes the currently focused window windowed.
     - value: focus-parent
       description: Focus the parent of the currently focused window.
+    - value: focus-child
+      description: |
+        Focus the child of the currently focused container that was focused most
+        recently. This undoes `focus-parent`.
+    - value: show-next-workspace
+      description: |
+        Show the next workspace of the output that has the keyboard focus. The workspaces
+        are visited in the order in which they are displayed and the sequence wraps around.
+    - value: show-prev-workspace
+      description: Like `show-next-workspace`, but in the opposite direction.
+    - value: show-last-workspace
+      description: |
+        Show the workspace that was shown before the current one, like the back-and-forth
+        feature of other window managers. Does nothing if that workspace no longer exists.
+    - value: move-to-next-workspace
+      description: |
+        Move the focused window to the next workspace of the output that has the keyboard
+        focus and show that workspace.
+    - value: move-to-prev-workspace
+      description: Like `move-to-next-workspace`, but in the opposite direction.
+    - value: move-to-last-workspace
+      description: |
+        Move the focused window to the workspace that was shown before the current one and
+        show that workspace.
     - value: close
       description: Close the currently focused window.
     - value: disable-pointer-constraint

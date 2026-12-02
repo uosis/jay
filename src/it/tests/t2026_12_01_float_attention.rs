@@ -39,7 +39,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     tassert!(!ws1.attention_requests.active());
     win.tl.container_parent()?;
     let ws2 = win.tl.server.tl_data().workspace[LiveTL].get().unwrap();
-    tassert_eq!(&*ws2.name, "2");
+    tassert_eq!(&*ws2.name(), "2");
     tassert!(win.tl.server.node_visible(LiveTL));
     tassert!(!wants_attention());
 

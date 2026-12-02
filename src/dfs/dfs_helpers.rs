@@ -32,7 +32,7 @@ pub fn format_output_link(buf: &mut String, depth: u64, global: &WlOutputGlobal)
 }
 
 pub fn format_workspace_link(buf: &mut String, depth: u64, ws: &WorkspaceNode) {
-    format_path_link(buf, depth, "workspaces", &ws.name);
+    format_path_link(buf, depth, "workspaces", &ws.name());
 }
 
 pub fn format_client_link(buf: &mut String, depth: u64, id: ClientId) {
