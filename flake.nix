@@ -446,7 +446,26 @@
           in
           pkgs.mkShell {
             inputsFrom = [ jay ];
-            packages = [ rust ];
+            packages = [
+              rust
+              pkgs.qemu_kvm
+            ];
+
+            # Jay loads these at run time (see the dlopen metadata of the binary), so they
+            # are not on the linker path. The session management tests need sqlite.
+            LD_LIBRARY_PATH = lib.makeLibraryPath [
+              pkgs.libglvnd
+              pkgs.sqlite
+              pkgs.vulkan-loader
+            ];
+
+            shellHook = ''
+              # The integration tests (`cargo run --features it -- run-tests`) allocate buffers
+              # from /dev/udmabuf; on NixOS add yourself to the kvm group.
+              if [ ! -r /dev/udmabuf ] || [ ! -w /dev/udmabuf ]; then
+                echo "warning: /dev/udmabuf is not accessible, the integration tests will fail" >&2
+              fi
+            '';
           };
       });
 
@@ -462,6 +481,44 @@
           default = jay;
         }
       );
+
+      # A NixOS guest with a Jay session, for trying Jay and for testing it under QEMU:
+      #
+      #   nix run .#vm        boot it in a window (needs KVM)
+      #   nix run .#vm-test   boot it headless and check the session
+      nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          (import ./nix/vm/guest.nix { jayModule = nixosModule; })
+          { nixpkgs.overlays = [ self.overlays.default ]; }
+        ];
+      };
+
+      apps.x86_64-linux =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          vm = self.nixosConfigurations.vm.config.system.build.vm;
+          host = pkgs.writers.writePython3 "jay-vm-host" {
+            flakeIgnore = [
+              "E501"
+              "E203"
+              "E731"
+            ];
+          } (builtins.readFile ./nix/vm/host.py);
+          app = arg: {
+            type = "app";
+            program = toString (
+              pkgs.writeShellScript "jay-vm-${arg}" ''
+                export JAY_VM=${vm}/bin/run-jay-vm-vm
+                exec ${host} ${arg} "$@"
+              ''
+            );
+          };
+        in
+        {
+          vm = app "run-vm";
+          vm-test = app "test";
+        };
 
       overlays.default = final: _: { jay = mkJay final; };
 
