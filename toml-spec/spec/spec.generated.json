@@ -1123,7 +1123,8 @@
             "foreign-toplevel-manager",
             "head-manager",
             "gamma-control-manager",
-            "virtual-pointer"
+            "virtual-pointer",
+            "sandbox-scope"
           ]
         },
         {

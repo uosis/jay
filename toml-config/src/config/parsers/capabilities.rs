@@ -19,6 +19,7 @@ use jay_config::client::CC_SCREENCOPY;
 use jay_config::client::CC_SEAT_MANAGER;
 use jay_config::client::CC_SESSION_LOCK;
 use jay_config::client::CC_VIRTUAL_KEYBOARD;
+use jay_config::client::CC_SANDBOX_SCOPE;
 use jay_config::client::CC_VIRTUAL_POINTER;
 use jay_config::client::CC_WORKSPACE_MANAGER;
 use jay_config::client::ClientCapabilities;
@@ -42,7 +43,7 @@ impl Parser for CapabilitiesParser {
     fn parse_string(&mut self, span: Span, string: &str) -> ParseResult<Self> {
         let ty = match string {
             "none" => ClientCapabilities(0),
-            "all" => ClientCapabilities(!0),
+            "all" => ClientCapabilities(!0 & !CC_SANDBOX_SCOPE.0),
             "data-control" => CC_DATA_CONTROL,
             "virtual-keyboard" => CC_VIRTUAL_KEYBOARD,
             "foreign-toplevel-list" => CC_FOREIGN_TOPLEVEL_LIST,
@@ -58,6 +59,7 @@ impl Parser for CapabilitiesParser {
             "head-manager" => CC_HEAD_MANAGER,
             "gamma-control-manager" => CC_GAMMA_CONTROL_MANAGER,
             "virtual-pointer" => CC_VIRTUAL_POINTER,
+            "sandbox-scope" => CC_SANDBOX_SCOPE,
             _ => {
                 return Err(
                     CapabilitiesParserError::UnknownCapability(string.to_owned()).spanned(span),

@@ -94,6 +94,7 @@ bitflags! {
         CAP_HEAD_MANAGER             = 1 << 13,
         CAP_GAMMA_CONTROL_MANAGER    = 1 << 14,
         CAP_VIRTUAL_POINTER_MANAGER  = 1 << 15,
+        CAP_SANDBOX_SCOPE            = 1 << 16,
 }
 
 impl StaticText for ClientCapsEnum {
@@ -115,7 +116,27 @@ impl StaticText for ClientCapsEnum {
             ClientCapsEnum::CAP_HEAD_MANAGER => "head-manager",
             ClientCapsEnum::CAP_GAMMA_CONTROL_MANAGER => "gamma-control-manager",
             ClientCapsEnum::CAP_VIRTUAL_POINTER_MANAGER => "virtual-pointer",
+            ClientCapsEnum::CAP_SANDBOX_SCOPE => "sandbox-scope",
         }
+    }
+}
+
+impl Client {
+    /// Whether this client may only see and capture the windows of its own sandbox.
+    ///
+    /// This applies to sandboxed clients that have the `sandbox-scope` capability.
+    pub fn is_sandbox_scoped(&self) -> bool {
+        self.acceptor.sandboxed && self.effective_caps.get().contains(CAP_SANDBOX_SCOPE)
+    }
+
+    /// Whether `other` belongs to the same sandbox instance as this client.
+    pub fn is_in_sandbox_of(&self, other: &Client) -> bool {
+        let (a, b) = (&self.acceptor, &other.acceptor);
+        a.sandboxed
+            && b.sandboxed
+            && a.sandbox_engine == b.sandbox_engine
+            && a.app_id == b.app_id
+            && a.instance_id == b.instance_id
     }
 }
 

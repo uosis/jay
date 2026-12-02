@@ -97,6 +97,9 @@ impl ZwlrScreencopyManagerV1 {
         frame: ZwlrScreencopyFrameV1Id,
         region: Option<Rect>,
     ) -> Result<(), ZwlrScreencopyManagerV1Error> {
+        if self.client.is_sandbox_scoped() {
+            return Err(ZwlrScreencopyManagerV1Error::Scoped);
+        }
         let output = self.client.lookup(output)?;
         let Some(node) = output.global.node() else {
             return Ok(());
@@ -143,4 +146,6 @@ pub enum ZwlrScreencopyManagerV1Error {
     Lookup(#[from] LookupError),
     #[error("The passed region is invalid")]
     InvalidRegion,
+    #[error("Clients with the sandbox-scope capability cannot capture outputs")]
+    Scoped,
 }

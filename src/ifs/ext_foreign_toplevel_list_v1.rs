@@ -68,7 +68,7 @@ impl NodeVisitorBase for ToplevelVisitor<'_> {
 #[break_loops]
 pub struct ExtForeignToplevelListV1 {
     id: ExtForeignToplevelListV1Id,
-    client: Rc<Client>,
+    pub client: Rc<Client>,
     tracker: Tracker<Self>,
     version: Version,
 }

@@ -11,6 +11,7 @@ use crate::wire::ext_output_image_capture_source_manager_v1::*;
 use jay_proc::Global;
 use jay_proc::Object;
 use std::rc::Rc;
+use thiserror::Error;
 
 #[derive(Global)]
 pub struct ExtOutputImageCaptureSourceManagerV1Global {
@@ -49,9 +50,12 @@ pub struct ExtOutputImageCaptureSourceManagerV1 {
 }
 
 impl ExtOutputImageCaptureSourceManagerV1RequestHandler for ExtOutputImageCaptureSourceManagerV1 {
-    type Error = LookupError;
+    type Error = ExtOutputImageCaptureSourceManagerV1Error;
 
     fn create_source(&self, req: CreateSource, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+        if self.client.is_sandbox_scoped() {
+            return Err(ExtOutputImageCaptureSourceManagerV1Error::Scoped);
+        }
         let output = self.client.lookup(req.output)?;
         let obj = Rc::new(ExtImageCaptureSourceV1 {
             id: req.source,
@@ -75,4 +79,12 @@ impl Global for ExtOutputImageCaptureSourceManagerV1Global {
     fn version(&self) -> u32 {
         1
     }
+}
+
+#[derive(Debug, Error)]
+pub enum ExtOutputImageCaptureSourceManagerV1Error {
+    #[error(transparent)]
+    LookupError(#[from] LookupError),
+    #[error("Clients with the sandbox-scope capability cannot capture outputs")]
+    Scoped,
 }

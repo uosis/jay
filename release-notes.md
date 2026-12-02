@@ -1,5 +1,34 @@
 # Unreleased
 
+## Sandbox Scope
+
+The new `sandbox-scope` client capability limits a sandboxed client to the
+windows of its own sandbox: the foreign toplevel protocols list only those
+windows, only they can be captured, and outputs cannot be captured. This allows
+other users, connected through a `wp_security_context_v1` socket, to share their
+own windows with a screen-sharing portal.
+
+## Commands
+
+`jay command <action>` runs an action in the running compositor, for example
+`jay command focus-left` or `jay command '{ type = "show-workspace", name = "2" }'`,
+so that scripts and other programs can control Jay without simulating key
+presses. Configurations other than the TOML config can handle commands with
+`jay_config::on_command`.
+
+## More Navigation
+
+New actions: `focus-child` (undoes `focus-parent`), `focus-output`,
+`show-next-workspace`, `show-prev-workspace`, `show-last-workspace` (back and
+forth), the matching `move-to-*-workspace` actions that take the window along,
+and a `toggle` option for `jump-to-mark`.
+
+## Workspace Names and Window Titles
+
+Workspaces can be renamed with the `rename-workspace` action or
+`Workspace::rename`. The `set-title-format` action and
+`Window::set_title_format` change how window titles are displayed.
+
 ## Stacked Mono Style
 
 Containers in mono mode can now show their title bars below each other instead

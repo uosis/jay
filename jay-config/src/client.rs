@@ -231,5 +231,13 @@ bitflags! {
         pub const CC_GAMMA_CONTROL_MANAGER    = 1 << 14,
         /// Grants access to the `zwlr_virtual_pointer_manager_v1` global.
         pub const CC_VIRTUAL_POINTER          = 1 << 15,
+        /// Limits what a sandboxed client sees of the other clients' windows.
+        ///
+        /// The `ext_foreign_toplevel_list_v1` and `zwlr_foreign_toplevel_manager_v1`
+        /// globals only list windows of clients in the same sandbox, and such windows are
+        /// the only things that can be captured. Capturing outputs is not possible.
+        ///
+        /// This has no effect on clients that are not sandboxed.
+        pub const CC_SANDBOX_SCOPE            = 1 << 16,
     }
 }

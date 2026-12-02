@@ -153,7 +153,14 @@ Available capability values: `none`, `all`, `data-control`,
 `virtual-keyboard`, `foreign-toplevel-list`, `idle-notifier`, `session-lock`,
 `layer-shell`, `screencopy`, `seat-manager`, `drm-lease`, `input-method`,
 `workspace-manager`, `foreign-toplevel-manager`, `head-manager`,
-`gamma-control-manager`, `virtual-pointer`.
+`gamma-control-manager`, `virtual-pointer`, `sandbox-scope`.
+
+`sandbox-scope` is a restriction: a sandboxed client that has it only sees the
+windows of clients in the same sandbox through `foreign-toplevel-list` and
+`foreign-toplevel-manager`, and can capture only those (with `screencopy`).
+It cannot capture outputs. Together they let a screen-sharing portal run inside
+a sandbox, for example one created with `wp_security_context_v1`, without seeing
+the rest of the desktop. `all` does not include it.
 
 **Default capabilities:** unsandboxed clients receive `layer-shell` and
 `drm-lease`. Sandboxed clients receive only `drm-lease`. If any client rule

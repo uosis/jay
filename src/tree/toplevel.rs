@@ -757,9 +757,14 @@ impl ToplevelData {
             _ => &app_id,
         };
         for list in self.state.toplevel_lists.lock().values() {
-            self.send_once(&toplevel, list, &id, &title, &app_id);
+            if self.visible_to(&list.client) {
+                self.send_once(&toplevel, list, &id, &title, &app_id);
+            }
         }
         for manager in self.state.toplevel_managers.lock().values() {
+            if !self.visible_to(&manager.client) {
+                continue;
+            }
             self.manager_send_once(
                 &toplevel,
                 manager,
@@ -771,7 +776,19 @@ impl ToplevelData {
         }
     }
 
+    /// Whether `client` may learn about this window through the foreign toplevel protocols.
+    fn visible_to(&self, client: &Client) -> bool {
+        !client.is_sandbox_scoped()
+            || self
+                .client
+                .as_ref()
+                .is_some_and(|owner| client.is_in_sandbox_of(owner))
+    }
+
     pub fn send(&self, toplevel: Rc<dyn ToplevelNode>, list: &ExtForeignToplevelListV1) {
+        if !self.visible_to(&list.client) {
+            return;
+        }
         let id = self.identifier.get().to_string();
         let title = self.title.borrow();
         let app_id = self.app_id.borrow();
@@ -804,6 +821,9 @@ impl ToplevelData {
         toplevel: Rc<dyn ToplevelNode>,
         manager: &ZwlrForeignToplevelManagerV1,
     ) {
+        if !self.visible_to(&manager.client) {
+            return;
+        }
         let title = self.title.borrow();
         let activated = self.active();
         let fullscreen = self.is_fullscreen[LiveTL].get();

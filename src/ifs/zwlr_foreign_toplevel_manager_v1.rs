@@ -69,7 +69,7 @@ impl NodeVisitorBase for ZwlrToplevelVisitor<'_> {
 #[break_loops]
 pub struct ZwlrForeignToplevelManagerV1 {
     id: ZwlrForeignToplevelManagerV1Id,
-    client: Rc<Client>,
+    pub client: Rc<Client>,
     tracker: Tracker<Self>,
     version: Version,
 }
