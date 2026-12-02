@@ -176,6 +176,13 @@ impl ConfigProxy {
         self.send(&ServerMessage::Idle);
     }
 
+    pub fn command(&self, id: u64, command: &str) {
+        self.send(&ServerMessage::Command {
+            id,
+            command: command.to_string(),
+        });
+    }
+
     pub fn locked(&self, locked: bool) {
         self.send(&ServerMessage::Locked { locked });
     }

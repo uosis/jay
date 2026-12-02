@@ -17,6 +17,7 @@ pub mod jay_client_match_builder;
 pub mod jay_client_query;
 pub mod jay_client_trace;
 pub mod jay_color_management;
+pub mod jay_command;
 pub mod jay_compositor;
 pub mod jay_damage_tracking;
 pub mod jay_debugfs;

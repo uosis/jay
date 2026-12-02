@@ -1,6 +1,7 @@
 mod clients;
 mod color;
 mod color_management;
+mod command;
 mod config;
 mod control_center;
 mod damage_tracking;
@@ -28,6 +29,7 @@ mod xwayland;
 
 use crate::cli::clients::ClientsArgs;
 use crate::cli::color_management::ColorManagementArgs;
+use crate::cli::command::CommandArgs;
 use crate::cli::config::ConfigArgs;
 use crate::cli::damage_tracking::DamageTrackingArgs;
 use crate::cli::debugfs::DebugfsArgs;
@@ -135,6 +137,8 @@ pub enum Cmd {
     Tree(TreeArgs),
     /// Opens the control center.
     ControlCenter,
+    /// Sends a command to the configuration.
+    Command(CommandArgs),
     /// Prints the Jay version and exits.
     Version,
     /// Prints the Jay PID and exits.
@@ -335,6 +339,7 @@ pub fn main() {
         Cmd::RunTests => crate::it::run_tests(),
         Cmd::Reexec(a) => reexec::main(cli.global, a),
         Cmd::ControlCenter => control_center::main(cli.global),
+        Cmd::Command(a) => command::main(cli.global, a),
         Cmd::Config(a) => config::main(cli.global, a),
         Cmd::Trace(a) => trace::main(cli.global, a),
         Cmd::Debugfs(a) => debugfs::main(cli.global, a),

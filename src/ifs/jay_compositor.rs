@@ -20,6 +20,7 @@ use crate::ifs::jay_idle::JayIdle;
 use crate::ifs::jay_input::JayInput;
 use crate::ifs::jay_keymap_builder::JayKeymapBuilder;
 use crate::ifs::jay_log_file::JayLogFile;
+use crate::ifs::jay_command::JayCommand;
 use crate::ifs::jay_open_control_center_request::JayOpenControlCenterRequest;
 use crate::ifs::jay_output::JayOutput;
 use crate::ifs::jay_pointer::JayPointer;
@@ -96,7 +97,7 @@ impl JayCompositorGlobal {
 
 impl Global for JayCompositorGlobal {
     fn version(&self) -> u32 {
-        47
+        48
     }
 
     fn required_caps(&self) -> ClientCaps {
@@ -558,6 +559,28 @@ impl JayCompositorRequestHandler for JayCompositor {
         if let Err(e) = self.client.state.open_control_center() {
             obj.send_failed(e);
         }
+        Ok(())
+    }
+
+    fn run_command(&self, req: RunCommand<'_>, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+        let state = &self.client.state;
+        let command_id = state.config_command_ids.fetch_add(1);
+        let obj = Rc::new(JayCommand {
+            id: req.id,
+            client: self.client.clone(),
+            tracker: Default::default(),
+            version: self.version,
+            command_id,
+        });
+        track!(self.client, obj);
+        self.client.add_client_obj(&obj);
+        let Some(config) = state.config.get() else {
+            obj.send_failed("There is no configuration");
+            return Ok(());
+        };
+        state.config_commands.set(command_id, obj);
+        // The configuration normally answers before this returns.
+        config.command(command_id, req.command);
         Ok(())
     }
 

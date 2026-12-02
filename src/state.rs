@@ -101,6 +101,7 @@ use crate::ifs::ipc::data_control::DataControlDeviceIds;
 use crate::ifs::ipc::x_data_device::XIpcDeviceIds;
 use crate::ifs::jay_global_tracer::GlobalTracers;
 use crate::ifs::jay_render_ctx::JayRenderCtx;
+use crate::ifs::jay_command::JayCommand;
 use crate::ifs::jay_screencast::JayScreencast;
 use crate::ifs::jay_seat_events::JaySeatEvents;
 use crate::ifs::jay_workspace_watcher::JayWorkspaceWatcher;
@@ -306,6 +307,8 @@ pub struct State {
     pub tree_changed_sent: Cell<bool>,
     pub config: CloneCell<Option<Rc<ConfigProxy>>>,
     pub config_locked_shortcuts: Cell<bool>,
+    pub config_commands: CopyHashMap<u64, Rc<JayCommand>>,
+    pub config_command_ids: NumCell<u64>,
     pub theme: Theme,
     pub pending_container_layout_phase: AsyncQueue<Rc<ContainerNode>>,
     pub pending_container_post_layout_phase: AsyncQueue<Rc<ContainerNode>>,
@@ -2074,6 +2077,7 @@ impl State {
             }
         }
         self.config_locked_shortcuts.set(false);
+        self.config_commands.clear();
         config.configure(true);
         let config = Rc::new(config);
         self.config.set(Some(config.clone()));

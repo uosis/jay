@@ -184,6 +184,11 @@ request get_debugfs (since = 44) {
     id: id(jay_debugfs) (new),
 }
 
+request run_command (since = 48) {
+    id: id(jay_command) (new),
+    command: str,
+}
+
 # events
 
 event client_id {

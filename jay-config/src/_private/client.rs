@@ -120,6 +120,8 @@ use std::time::SystemTime;
 
 type Callback<T = ()> = Rc<RefCell<dyn FnMut(T)>>;
 
+type CommandHandler = Rc<RefCell<dyn FnMut(&str) -> Result<(), String>>>;
+
 fn cb<T, F: FnMut(T) + 'static>(f: F) -> Callback<T> {
     Rc::new(RefCell::new(f))
 }
@@ -167,6 +169,7 @@ pub(crate) struct ConfigClient {
     on_switch_event: RefCell<HashMap<InputDevice, Callback<SwitchEvent>>>,
     on_unload: Cell<Option<OnDrop<Box<dyn FnOnce()>>>>,
     on_locked: RefCell<Option<Callback<bool>>>,
+    on_command: RefCell<Option<CommandHandler>>,
     bufs: RefCell<Vec<Vec<u8>>>,
     reload: Cell<bool>,
     read_interests: RefCell<HashMap<PollableId, Interest>>,
@@ -319,6 +322,7 @@ pub unsafe extern "C" fn init(
         on_switch_event: Default::default(),
         on_unload: Default::default(),
         on_locked: Default::default(),
+        on_command: Default::default(),
         bufs: Default::default(),
         reload: Cell::new(false),
         read_interests: Default::default(),
@@ -1608,6 +1612,10 @@ impl ConfigClient {
 
     pub fn on_devices_enumerated<F: FnOnce() + 'static>(&self, f: F) {
         self.on_devices_enumerated.set(Some(Box::new(f)));
+    }
+
+    pub fn on_command<F: FnMut(&str) -> Result<(), String> + 'static>(&self, f: F) {
+        *self.on_command.borrow_mut() = Some(Rc::new(RefCell::new(f)));
     }
 
     pub fn on_locked<F: FnMut(bool) + 'static>(&self, f: F) {
@@ -2958,6 +2966,21 @@ impl ConfigClient {
                     cb
                 };
                 cb();
+            }
+            ServerMessage::Command { id, command } => {
+                let handler = self.on_command.borrow().clone();
+                let error = match handler {
+                    None => Some("The configuration does not accept commands".to_string()),
+                    Some(handler) => match handler.try_borrow_mut() {
+                        Ok(mut handler) => {
+                            let mut res = Err("The command handler panicked".to_string());
+                            ignore_panic("command", || res = handler(&command));
+                            res.err()
+                        }
+                        Err(_) => Some("A command is already running".to_string()),
+                    },
+                };
+                self.send(&ClientMessage::CommandResult { id, error });
             }
             ServerMessage::Locked { locked } => {
                 self.locked.set(locked);

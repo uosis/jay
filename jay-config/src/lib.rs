@@ -423,6 +423,15 @@ pub fn on_idle<F: FnMut() + 'static>(f: F) {
     get!().on_idle(f)
 }
 
+/// Sets the callback that handles commands sent to the compositor.
+///
+/// Commands are sent by `jay command` and by clients of the `jay_compositor` global. The
+/// meaning of the text is up to the configuration. Returning an error reports it to the
+/// sender. The callback runs while the sender waits for the result, so it should not block.
+pub fn on_command<F: FnMut(&str) -> Result<(), String> + 'static>(f: F) {
+    get!().on_command(f)
+}
+
 /// Sets the callback to be called when all devices have been enumerated.
 ///
 /// This callback is only invoked once during the lifetime of the compositor. This is a

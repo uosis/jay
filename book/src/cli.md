@@ -202,6 +202,22 @@ Open the configuration directory with `xdg-open`.
 ~$ jay config open-dir
 ```
 
+### `jay command`
+
+Send a command to the running configuration. With the TOML config, a command is
+any action, written as in the config file. A plain word is taken as a string.
+
+```shell
+~$ jay command focus-left
+~$ jay command '{ type = "show-workspace", name = "2" }'
+~$ jay command '$my-named-action'
+```
+
+The command fails if the action cannot be parsed. Actions that use counters
+are not supported, because counters are created when the config file is loaded.
+Programs that cannot spawn `jay` can use the `run_command` request of the
+`jay_compositor` global instead.
+
 ---
 
 ## Display & Graphics

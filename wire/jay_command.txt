@@ -1,0 +1,10 @@
+request destroy {
+
+}
+
+event done {
+}
+
+event failed {
+    msg: str,
+}

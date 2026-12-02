@@ -4535,6 +4535,14 @@ impl ConfigProxyHandler {
                 .handle_set_shortcut_repeat(seat, mods, sym, repeat)
                 .wrn("set_shortcut_repeat")?,
             ClientMessage::EnableLockedShortcuts => self.state.config_locked_shortcuts.set(true),
+            ClientMessage::CommandResult { id, error } => {
+                if let Some(command) = self.state.config_commands.remove(&id) {
+                    match error {
+                        None => command.send_done(),
+                        Some(error) => command.send_failed(&error),
+                    }
+                }
+            }
             ClientMessage::ConnectorSetScalingFilter {
                 connector,
                 scaling_filter,

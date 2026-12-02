@@ -71,6 +71,7 @@ use jay_config::is_reload;
 use jay_config::keyboard::Keymap;
 use jay_config::logging::clean_logs_older_than;
 use jay_config::logging::set_log_level;
+use jay_config::on_command;
 use jay_config::on_devices_enumerated;
 use jay_config::on_idle;
 use jay_config::on_unload;
@@ -1220,6 +1221,37 @@ impl Drop for State {
 type SwitchActions = Vec<(InputMatch, AHashMap<SwitchEvent, Box<dyn Fn()>>)>;
 
 impl State {
+    /// Runs a command sent by `jay command`.
+    ///
+    /// A command is an action in the form used in the config file. Counters are not
+    /// supported because they are created when the config file is loaded.
+    fn run_command(self: &Rc<Self>, command: &str) -> Result<(), String> {
+        let command = command.trim();
+        let value = if command.starts_with(['{', '"', '[']) {
+            command.to_string()
+        } else {
+            let escaped = command.replace('\\', "\\\\").replace('"', "\\\"");
+            format!("\"{escaped}\"")
+        };
+        let input = format!("[actions]\ncommand = {value}\n");
+        let mut error = None;
+        let mut workspaces = Default::default();
+        let config = parse_config(
+            input.as_bytes(),
+            &self.persistent.mark_names,
+            &mut workspaces,
+            |e| error = Some(Report::new(e).to_string()),
+        );
+        let Some(config) = config else {
+            return Err(error.unwrap_or_else(|| "Could not parse the command".to_string()));
+        };
+        let Some(named) = config.named_actions.into_iter().next() else {
+            return Err("The command is not an action".to_string());
+        };
+        named.action.into_fn(self)();
+        Ok(())
+    }
+
     fn get_keymap(&self, map: &ConfigKeymap) -> Option<Keymap> {
         let map = match map {
             ConfigKeymap::Named(n) => match self.keymaps.get(n) {
@@ -1781,6 +1813,10 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
     match config.on_idle {
         None => on_idle(|| ()),
         Some(a) => on_idle(a.into_fn(&state)),
+    }
+    {
+        let state = state.clone();
+        on_command(move |command| state.run_command(command));
     }
     state.init_modes(&config.shortcuts, &config.input_modes);
     if let Some(keymap) = config.keymap {

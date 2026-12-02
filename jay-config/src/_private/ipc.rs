@@ -162,6 +162,10 @@ pub enum ServerMessage {
     Locked {
         locked: bool,
     },
+    Command {
+        id: u64,
+        command: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -1182,6 +1186,10 @@ pub enum ClientMessage<'a> {
     SetDisableWhileTyping {
         device: InputDevice,
         enabled: bool,
+    },
+    CommandResult {
+        id: u64,
+        error: Option<String>,
     },
 }
 
