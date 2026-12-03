@@ -6021,6 +6021,12 @@ The string should have one of the following values:
 
   Focuses the next window in the focus history.
 
+- `focus-last`:
+
+  Focuses the window that had the focus before the current one. Repeating this
+  switches between those two windows, unlike `focus-prev`, which walks back
+  through the whole history.
+
 - `focus-below`:
 
   Focuses the layer below the currently focused layer.

@@ -1792,6 +1792,11 @@ SimpleActionName:
       description: Focuses the previous window in the focus history.
     - value: focus-next
       description: Focuses the next window in the focus history.
+    - value: focus-last
+      description: |
+        Focuses the window that had the focus before the current one. Repeating this
+        switches between those two windows, unlike `focus-prev`, which walks back
+        through the whole history.
     - value: focus-below
       description: Focuses the layer below the currently focused layer.
     - value: focus-above

@@ -2813,6 +2813,7 @@
         "toggle-titles",
         "focus-prev",
         "focus-next",
+        "focus-last",
         "focus-below",
         "focus-above",
         "focus-tiles",

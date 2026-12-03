@@ -239,6 +239,7 @@ impl ActionParser<'_, '_, '_> {
             "toggle-titles" => ToggleTitles,
             "focus-prev" => FocusHistory(Timeline::Older),
             "focus-next" => FocusHistory(Timeline::Newer),
+            "focus-last" => FocusHistory(Timeline::Last),
             "focus-below" => FocusLayerRel(LayerDirection::Below),
             "focus-above" => FocusLayerRel(LayerDirection::Above),
             "focus-tiles" => FocusTiles,

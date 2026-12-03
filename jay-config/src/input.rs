@@ -236,6 +236,11 @@ impl InputDevice {
 pub enum Timeline {
     Older,
     Newer,
+    /// The window that had the focus before the current one.
+    ///
+    /// Unlike `Older`, this does not walk through the history: the window that is left
+    /// becomes the previous one, so repeating this switches between two windows.
+    Last,
 }
 
 /// A direction for layer traversal.

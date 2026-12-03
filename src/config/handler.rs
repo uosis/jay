@@ -3049,6 +3049,7 @@ impl ConfigProxyHandler {
         match timeline {
             Timeline::Older => seat.focus_prev(),
             Timeline::Newer => seat.focus_next(),
+            Timeline::Last => seat.focus_last(),
         }
         Ok(())
     }

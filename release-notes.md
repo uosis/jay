@@ -21,7 +21,8 @@ presses. Configurations other than the TOML config can handle commands with
 New actions: `focus-child` (undoes `focus-parent`), `focus-output`,
 `show-next-workspace`, `show-prev-workspace`, `show-last-workspace` (back and
 forth), the matching `move-to-*-workspace` actions that take the window along,
-and a `toggle` option for `jump-to-mark`.
+`focus-last` (switches between the last two windows, where `focus-prev` walks
+through the whole history), and a `toggle` option for `jump-to-mark`.
 
 ## Workspace Names and Window Titles
 

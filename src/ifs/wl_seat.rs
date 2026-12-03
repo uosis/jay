@@ -1148,6 +1148,7 @@ impl WlSeatGlobal {
         &self,
         next: impl Fn(&NodeRef<FocusHistoryData>) -> Option<NodeRef<FocusHistoryData>>,
         first: impl FnOnce(&LinkedList<FocusHistoryData>) -> Option<NodeRef<FocusHistoryData>>,
+        walk: bool,
     ) -> Option<(Rc<dyn Node>, bool)> {
         let original = self.keyboard_node.get();
         let mut output = None;
@@ -1210,7 +1211,10 @@ impl WlSeatGlobal {
             }
             Some((node, visible))
         };
-        let node = original.node_seat_state().get_focus_history(self);
+        let node = original
+            .node_seat_state()
+            .get_focus_history(self)
+            .filter(|_| walk);
         if let Some(mut node) = node {
             loop {
                 node = match next(&node) {
@@ -1225,7 +1229,11 @@ impl WlSeatGlobal {
         let mut node = first(&self.focus_history)?;
         loop {
             if rc_weak_eq(&original, &node.node) {
-                return None;
+                if walk {
+                    return None;
+                }
+                node = next(&node)?;
+                continue;
             }
             if let Some(matches) = matches(&node) {
                 return Some(matches);
@@ -1239,7 +1247,7 @@ impl WlSeatGlobal {
         next: impl Fn(&NodeRef<FocusHistoryData>) -> Option<NodeRef<FocusHistoryData>>,
         first: impl FnOnce(&LinkedList<FocusHistoryData>) -> Option<NodeRef<FocusHistoryData>>,
     ) {
-        let Some((node, visible)) = self.get_focus_history(next, first) else {
+        let Some((node, visible)) = self.get_focus_history(next, first, true) else {
             return;
         };
         self.focus_history_rotate.fetch_add(1);
@@ -1262,6 +1270,25 @@ impl WlSeatGlobal {
 
     pub fn focus_next(self: &Rc<Self>) {
         self.focus_history(|s| s.next(), |l| l.first());
+    }
+
+    /// Focuses the window that had the focus before the current one.
+    ///
+    /// The focus history is not rotated: the current window becomes the one that this
+    /// goes back to the next time.
+    pub fn focus_last(self: &Rc<Self>) {
+        let Some((node, visible)) = self.get_focus_history(|s| s.prev(), |l| l.last(), false)
+        else {
+            return;
+        };
+        if !visible {
+            node.clone().node_make_visible_dyn();
+            if !node.node_visible(LiveTL) {
+                return;
+            }
+        }
+        self.focus_node(node);
+        self.maybe_schedule_warp_mouse_to_focus();
     }
 
     pub fn focus_history_set_visible(&self, visible: bool) {
