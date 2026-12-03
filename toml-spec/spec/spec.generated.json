@@ -652,7 +652,7 @@
               ]
             },
             {
-              "description": "Changes how the title of a window is shown in title bars and to other programs.\n\n`%title` in the format is replaced by the title that the window sets itself.\nThis has no effect on X windows.\n\nIn a window rule, this applies to the matched window. Elsewhere it applies to the\nfocused window unless `toplevel-id` is set.\n\n- Example:\n\n  ```toml\n  [[windows]]\n  match.app-id = \"mpv\"\n  action = { type = \"set-title-format\", format = \"[video] %title\" }\n  ```\n",
+              "description": "Changes how the title of a window is shown in title bars and to other programs.\n\n`%title` in the format is replaced by the title that the window sets itself.\nThis has no effect on X windows.\n\nIf a container has the focus (see `focus-parent`), this applies to the container\nand `%title` is its generated title, such as `T[one, two]`.\n\nIn a window rule, this applies to the matched window. Elsewhere it applies to the\nfocused window unless `toplevel-id` is set.\n\n- Example:\n\n  ```toml\n  [[windows]]\n  match.app-id = \"mpv\"\n  action = { type = \"set-title-format\", format = \"[video] %title\" }\n  ```\n",
               "type": "object",
               "properties": {
                 "type": {

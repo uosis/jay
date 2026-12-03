@@ -796,6 +796,10 @@ impl ConfigProxyHandler {
     ) -> Result<(), CphError> {
         let tl = self.get_window(window)?;
         tl.tl_data().set_title_format(format);
+        if let Some(container) = tl.clone().node_into_container() {
+            // the title of a container is generated
+            container.update_title();
+        }
         tl.tl_title_changed();
         Ok(())
     }

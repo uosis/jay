@@ -27,7 +27,10 @@ and a `toggle` option for `jump-to-mark`.
 
 Workspaces can be renamed with the `rename-workspace` action or
 `Workspace::rename`. The `set-title-format` action and
-`Window::set_title_format` change how window titles are displayed.
+`Window::set_title_format` change how window titles are displayed. Containers,
+which have the generated title `T[...]` shown in their parent's title bar, can be
+given a format too (select the container with `focus-parent` first), where `%title`
+is the generated title.
 
 ## Workspace Mono
 

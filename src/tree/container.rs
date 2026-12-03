@@ -1098,9 +1098,8 @@ impl ContainerNode {
         }
     }
 
-    fn update_title(&self) {
-        let mut title = self.toplevel_data.title.borrow_mut();
-        title.clear();
+    pub fn update_title(&self) {
+        let mut title = String::new();
         let ns = &self.node_state[LiveTL];
         let split = match (ns.mono_child.is_some(), ns.split.get()) {
             (true, _) => match ns.mono_style.get() {
@@ -1119,7 +1118,8 @@ impl ContainerNode {
             title.push_str(c.title.borrow_mut().deref());
         }
         title.push_str("]");
-        drop(title);
+        // the title format of the container, if any, is applied to this
+        self.toplevel_data.set_title(&title);
         self.tl_title_changed();
     }
 

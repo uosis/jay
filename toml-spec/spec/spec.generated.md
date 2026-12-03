@@ -979,6 +979,9 @@ This table is a tagged union. The variant is determined by the `type` field. It 
   `%title` in the format is replaced by the title that the window sets itself.
   This has no effect on X windows.
   
+  If a container has the focus (see `focus-parent`), this applies to the container
+  and `%title` is its generated title, such as `T[one, two]`.
+  
   In a window rule, this applies to the matched window. Elsewhere it applies to the
   focused window unless `toplevel-id` is set.
   
