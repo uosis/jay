@@ -872,13 +872,16 @@ impl OutputNode {
                     log::error!("Could not render title: {}", ErrorFmt(e));
                 }
                 if let Some(texture) = title.texture() {
-                    let mut x = pos + 1;
+                    let x;
                     let (mut width, _) = texture.size();
                     if let Some(scale) = scale {
                         width = (width as f64 / scale).round() as _;
                     }
-                    if width + 2 > title_width {
-                        title_width = width + 2;
+                    // Names wider than a square tab get some room around them.
+                    let padding = bh / 2;
+                    if width + 2 * padding > title_width {
+                        title_width = width + 2 * padding;
+                        x = pos + padding;
                     } else {
                         x = pos + (title_width - width) / 2;
                     }
