@@ -459,6 +459,19 @@ impl tree::NodeVisitorBase for Visitor<'_> {
         if node.node_state[LiveTL].visible.get() {
             s.client.event(Visible { self_id: s.id });
         }
+        // The workspace that has the keyboard focus, also when it has no windows.
+        for seat in s.client.state.globals.seats.lock().values() {
+            let kb = seat.get_keyboard_node();
+            let ws = kb
+                .node_workspace()
+                .or_else(|| kb.node_output().and_then(|o| o.workspace()));
+            if ws.is_some_and(|ws| ws.id == node.id) {
+                s.client.event(Focused {
+                    self_id: s.id,
+                    global: seat.name().raw(),
+                });
+            }
+        }
         let o = node.node_state[LiveTL].output.get();
         if !o.is_dummy {
             s.send_output_name(&o.global.connector.name);

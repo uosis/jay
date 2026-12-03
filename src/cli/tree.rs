@@ -156,6 +156,7 @@ struct Node {
     floating: bool,
     visible: bool,
     urgent: bool,
+    focused: bool,
     fullscreen: bool,
     output: Option<String>,
     content_type: Option<String>,
@@ -272,6 +273,10 @@ impl Query<'_> {
         Visible::handle(tl, id, d.clone(), |d, _event| {
             last!(d, n);
             n.visible = true;
+        });
+        Focused::handle(tl, id, d.clone(), |d, _event| {
+            last!(d, n);
+            n.focused = true;
         });
         Urgent::handle(tl, id, d.clone(), |d, _event| {
             last!(d, n);
@@ -391,6 +396,7 @@ fn make_json_tree_node<'b>(clients: &'b BHashMap<u64, Client>, node: &'b Node) -
         floating: node.floating,
         visible: node.visible,
         urgent: node.urgent,
+        focused: node.focused,
         fullscreen: node.fullscreen,
         children,
     }
@@ -489,6 +495,7 @@ impl Printer {
         bol!(floating, "floating");
         bol!(visible, "visible");
         bol!(urgent, "urgent");
+        bol!(focused, "focused");
         bol!(fullscreen, "fullscreen");
         if node.children.is_not_empty() {
             let (od, wd) = match node.ty {

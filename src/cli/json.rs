@@ -389,6 +389,8 @@ pub struct JsonTreeNode<'a> {
     #[serde(skip_serializing_if = "is_false")]
     pub urgent: bool,
     #[serde(skip_serializing_if = "is_false")]
+    pub focused: bool,
+    #[serde(skip_serializing_if = "is_false")]
     pub fullscreen: bool,
     #[serde(skip_serializing_if = "is_empty")]
     pub children: Vec<JsonTreeNode<'a>>,

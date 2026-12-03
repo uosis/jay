@@ -33,6 +33,12 @@ which have the generated title `T[...]` shown in their parent's title bar, can b
 given a format too (select the container with `focus-parent` first), where `%title`
 is the generated title.
 
+## Focus in Tree Queries
+
+`jay tree query` marks the nodes that have the keyboard focus (`focused` in the JSON
+output): windows and, so that the focused workspace can be told also when it
+has no windows, workspaces.
+
 ## Workspace Mono
 
 The `workspace-mono` setting (`set_workspace_mono`) makes the first container of

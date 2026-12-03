@@ -11,6 +11,10 @@ pub struct TestJayTreeQuery {
     pub id: JayTreeQueryId,
     pub client: Rc<Client>,
     pub starts: RefCell<Vec<u32>>,
+    /// The nodes being visited: their type and, for workspaces, their name.
+    stack: RefCell<Vec<(u32, Option<String>)>>,
+    /// The type and workspace name of the nodes that have the focus.
+    pub focused: RefCell<Vec<(u32, Option<String>)>>,
     pub done: Cell<bool>,
     pub not_found: Cell<bool>,
 }
@@ -22,6 +26,8 @@ impl TestClient {
             id,
             client: self.client.clone(),
             starts: Default::default(),
+            stack: Default::default(),
+            focused: Default::default(),
             done: Cell::new(false),
             not_found: Cell::new(false),
         });
@@ -47,6 +53,8 @@ impl TestJayTreeQuery {
 
     pub fn execute(&self) {
         self.starts.borrow_mut().clear();
+        self.stack.borrow_mut().clear();
+        self.focused.borrow_mut().clear();
         self.done.set(false);
         self.not_found.set(false);
         self.client.send_jay_tree_query_execute(self.id);
@@ -74,10 +82,12 @@ impl JayTreeQueryEventHandler for TestJayTreeQuery {
 
     fn start(&self, ev: Start, _slf: &Rc<Self>) -> Result<(), Self::Error> {
         self.starts.borrow_mut().push(ev.ty);
+        self.stack.borrow_mut().push((ev.ty, None));
         Ok(())
     }
 
     fn end(&self, _ev: End, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+        self.stack.borrow_mut().pop();
         Ok(())
     }
 
@@ -85,7 +95,10 @@ impl JayTreeQueryEventHandler for TestJayTreeQuery {
         Ok(())
     }
 
-    fn workspace_name(&self, _ev: WorkspaceName<'_>, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+    fn workspace_name(&self, ev: WorkspaceName<'_>, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+        if let Some(last) = self.stack.borrow_mut().last_mut() {
+            last.1 = Some(ev.name.to_string());
+        }
         Ok(())
     }
 
@@ -122,6 +135,9 @@ impl JayTreeQueryEventHandler for TestJayTreeQuery {
     }
 
     fn focused(&self, _ev: Focused, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+        if let Some(last) = self.stack.borrow().last() {
+            self.focused.borrow_mut().push(last.clone());
+        }
         Ok(())
     }
 

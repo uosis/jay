@@ -226,6 +226,7 @@ mod t2026_12_01_output_find_tree;
 mod t2026_12_01_navigation_actions;
 mod t2026_12_03_container_title_format;
 mod t2026_12_03_focus_last;
+mod t2026_12_03_tree_query_focus;
 mod t2026_12_03_workspace_mono;
 mod t2026_12_01_output_keyboard_navigation;
 mod t2026_12_01_output_layers;
