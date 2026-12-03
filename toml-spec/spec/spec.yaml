@@ -4081,6 +4081,17 @@ Config:
         Changing this does not affect existing containers.
 
         The default is `tabbed`.
+    workspace-mono:
+      kind: boolean
+      required: false
+      description: |
+        Configures whether the first container of a workspace starts in mono mode.
+
+        In mono mode, only one window of the container is visible at a time and
+        the title bars are laid out according to `default-mono-style`. This is
+        i3's `workspace_layout tabbed`. Existing containers are not affected.
+
+        The default is `false`.
     show-bar:
       kind: boolean
       required: false

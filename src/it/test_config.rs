@@ -951,6 +951,10 @@ impl TestConfig {
         self.send(ClientMessage::SetVisualizeCompositing { visualize })
     }
 
+    pub fn set_workspace_mono(&self, mono: bool) -> TestResult {
+        self.send(ClientMessage::SetWorkspaceMono { mono })
+    }
+
     pub fn set_split_reuses_container(&self, reuse: bool) -> TestResult {
         self.send(ClientMessage::SetSplitReusesContainer { reuse })
     }

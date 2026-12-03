@@ -1931,6 +1931,10 @@ impl ConfigProxyHandler {
         self.state.set_default_mono_style(style.into());
     }
 
+    fn handle_set_workspace_mono(&self, mono: bool) {
+        self.state.set_workspace_mono(mono);
+    }
+
     fn handle_get_default_mono_style(&self) {
         self.respond(Response::GetDefaultMonoStyle {
             style: self.state.default_mono_style.get().into(),
@@ -4389,6 +4393,7 @@ impl ConfigProxyHandler {
                 self.handle_set_split_reuses_container(reuse);
             }
             ClientMessage::GetSplitReusesContainer => self.handle_get_split_reuses_container(),
+            ClientMessage::SetWorkspaceMono { mono } => self.handle_set_workspace_mono(mono),
             ClientMessage::SetDefaultMonoStyle { style } => {
                 self.handle_set_default_mono_style(style);
             }

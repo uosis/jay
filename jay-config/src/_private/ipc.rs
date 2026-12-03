@@ -1180,6 +1180,9 @@ pub enum ClientMessage<'a> {
         style: JcMonoStyle,
     },
     GetDefaultMonoStyle,
+    SetWorkspaceMono {
+        mono: bool,
+    },
     SetIdleFadePeriod {
         period: Duration,
     },

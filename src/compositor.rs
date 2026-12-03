@@ -446,6 +446,7 @@ fn start_compositor2(
         show_bar: Cell::new(true),
         split_reuses_container: Cell::new(false),
         default_mono_style: Default::default(),
+        workspace_mono: Cell::new(false),
         enable_primary_selection: Cell::new(true),
         workspace_display_order: Cell::new(WorkspaceDisplayOrder::Manual),
         outputs_without_hc: Default::default(),

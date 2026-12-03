@@ -411,6 +411,7 @@ pub struct State {
     pub show_bar: Cell<bool>,
     pub split_reuses_container: Cell<bool>,
     pub default_mono_style: Cell<ContainerMonoStyle>,
+    pub workspace_mono: Cell<bool>,
     pub enable_primary_selection: Cell<bool>,
     pub workspace_display_order: Cell<WorkspaceDisplayOrder>,
     pub outputs_without_hc: NumCell<usize>,
@@ -1090,8 +1091,11 @@ impl State {
                 c.append_child(node);
             }
         } else {
-            let container = ContainerNode::new(self, ws, node, ContainerSplit::Horizontal);
+            let container = ContainerNode::new(self, ws, node.clone(), ContainerSplit::Horizontal);
             ws.set_container(&container);
+            if self.workspace_mono.get() {
+                container.set_mono(Some(&*node));
+            }
         }
     }
 
@@ -2481,6 +2485,11 @@ impl State {
 
     pub fn set_split_reuses_container(&self, v: bool) {
         self.split_reuses_container.set(v);
+        self.trigger_cci(CCI_LOOK_AND_FEEL);
+    }
+
+    pub fn set_workspace_mono(&self, mono: bool) {
+        self.workspace_mono.set(mono);
         self.trigger_cci(CCI_LOOK_AND_FEEL);
     }
 

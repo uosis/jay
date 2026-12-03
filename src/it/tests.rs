@@ -224,6 +224,7 @@ mod t2026_12_01_nodes_stack;
 mod t2026_12_01_output_bar_button;
 mod t2026_12_01_output_find_tree;
 mod t2026_12_01_navigation_actions;
+mod t2026_12_03_workspace_mono;
 mod t2026_12_01_output_keyboard_navigation;
 mod t2026_12_01_output_layers;
 mod t2026_12_01_output_lock;

@@ -594,6 +594,17 @@ pub fn set_default_mono_style(style: MonoStyle) {
     get!().set_default_mono_style(style.to_private())
 }
 
+/// Sets whether the first container of a workspace starts in mono mode.
+///
+/// In mono mode, only one window of the container is visible at a time and the title
+/// bars are laid out according to the [mono style](set_default_mono_style). This is
+/// what i3 calls `workspace_layout tabbed`. Existing containers are not affected.
+///
+/// The default is `false`.
+pub fn set_workspace_mono(mono: bool) {
+    get!().set_workspace_mono(mono)
+}
+
 /// Returns the default mono style of newly created containers.
 pub fn get_default_mono_style() -> MonoStyle {
     get!(MonoStyle::Tabbed).get_default_mono_style().to_public()

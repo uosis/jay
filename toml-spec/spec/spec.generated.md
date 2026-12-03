@@ -3024,6 +3024,18 @@ The table has the following fields:
 
   The value of this field should be a [MonoStyle](#types-MonoStyle).
 
+- `workspace-mono` (optional):
+
+  Configures whether the first container of a workspace starts in mono mode.
+  
+  In mono mode, only one window of the container is visible at a time and
+  the title bars are laid out according to `default-mono-style`. This is
+  i3's `workspace_layout tabbed`. Existing containers are not affected.
+  
+  The default is `false`.
+
+  The value of this field should be a boolean.
+
 - `show-bar` (optional):
 
   Configures whether the built-in bar is shown.

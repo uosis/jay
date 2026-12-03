@@ -1361,6 +1361,10 @@ impl ConfigClient {
         self.send(&ClientMessage::SetDefaultMonoStyle { style });
     }
 
+    pub fn set_workspace_mono(&self, mono: bool) {
+        self.send(&ClientMessage::SetWorkspaceMono { mono });
+    }
+
     pub fn get_default_mono_style(&self) -> JcMonoStyle {
         let res = self.send_with_response(&ClientMessage::GetDefaultMonoStyle);
         get_response!(res, JcMonoStyle::Tabbed, GetDefaultMonoStyle { style });

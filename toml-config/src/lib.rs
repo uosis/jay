@@ -81,6 +81,7 @@ use jay_config::reload;
 use jay_config::set_color_management_enabled;
 use jay_config::set_configure_timeout;
 use jay_config::set_default_mono_style;
+use jay_config::set_workspace_mono;
 use jay_config::set_default_workspace_capture;
 use jay_config::set_explicit_sync_enabled;
 use jay_config::set_flatten_container;
@@ -2106,6 +2107,9 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
     }
     if let Some(v) = config.default_mono_style {
         set_default_mono_style(v);
+    }
+    if let Some(v) = config.workspace_mono {
+        set_workspace_mono(v);
     }
     if let Some(v) = config.show_titles {
         set_show_titles(v);

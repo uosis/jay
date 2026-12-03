@@ -1619,6 +1619,10 @@
           "description": "Configures the mono style of newly created containers.\n\nChanging this does not affect existing containers.\n\nThe default is `tabbed`.\n",
           "$ref": "#/$defs/MonoStyle"
         },
+        "workspace-mono": {
+          "type": "boolean",
+          "description": "Configures whether the first container of a workspace starts in mono mode.\n\nIn mono mode, only one window of the container is visible at a time and\nthe title bars are laid out according to `default-mono-style`. This is\ni3's `workspace_layout tabbed`. Existing containers are not affected.\n\nThe default is `false`.\n"
+        },
         "show-bar": {
           "type": "boolean",
           "description": "Configures whether the built-in bar is shown.\n\nThe default is `true`.\n"

@@ -29,6 +29,12 @@ Workspaces can be renamed with the `rename-workspace` action or
 `Workspace::rename`. The `set-title-format` action and
 `Window::set_title_format` change how window titles are displayed.
 
+## Workspace Mono
+
+The `workspace-mono` setting (`set_workspace_mono`) makes the first container of
+each workspace start in mono mode, so new windows open as tabs. This is i3's
+`workspace_layout tabbed`.
+
 ## Stacked Mono Style
 
 Containers in mono mode can now show their title bars below each other instead

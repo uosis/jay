@@ -255,6 +255,17 @@ Changing this does not affect existing containers.
 default-mono-style = "tabbed"  # default
 ```
 
+## Workspace Mono
+
+The `workspace-mono` setting makes the first container of each workspace start in
+mono mode, so that new windows open as tabs (or a stack, see above) instead of
+being tiled next to each other. This is i3's `workspace_layout tabbed`. Existing
+containers are not affected.
+
+```toml
+workspace-mono = false  # default
+```
+
 ## Middle-Click Paste
 
 Controls whether middle-clicking pastes the primary selection. Changing this

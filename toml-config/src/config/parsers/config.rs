@@ -182,6 +182,7 @@ impl Parser for ConfigParser<'_, '_, '_> {
                 flatten_container_val,
                 default_mono_style_val,
             ),
+            (workspace_mono,),
         ) = ext.extract((
             (
                 opt(val("keymap")),
@@ -254,6 +255,7 @@ impl Parser for ConfigParser<'_, '_, '_> {
                 opt(val("flatten-container")),
                 opt(val("default-mono-style")),
             ),
+            (recover(opt(bol("workspace-mono"))),),
         ))?;
         let mut keymap = None;
         if let Some(value) = keymap_val {
@@ -736,6 +738,7 @@ impl Parser for ConfigParser<'_, '_, '_> {
             show_bar: show_bar.despan(),
             split_reuses_container: split_reuses_container.despan(),
             default_mono_style,
+            workspace_mono: workspace_mono.despan(),
             show_titles: show_titles.despan(),
             flatten_container,
             focus_history,
