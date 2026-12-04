@@ -3965,6 +3965,9 @@ impl ConfigProxyHandler {
                 .wrn("connector_set_enabled")?,
             ClientMessage::SeatClose { seat } => self.handle_seat_close(seat).wrn("seat_close")?,
             ClientMessage::SetStatus { status } => self.handle_set_status(status),
+            ClientMessage::SetStatusTargets { targets } => {
+                self.state.status_targets.set(Rc::new(targets));
+            }
             ClientMessage::GetTimer { name } => self.handle_get_timer(name).wrn("get_timer")?,
             ClientMessage::RemoveTimer { timer } => {
                 self.handle_remove_timer(timer).wrn("remove_timer")?;

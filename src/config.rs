@@ -183,6 +183,12 @@ impl ConfigProxy {
         });
     }
 
+    pub fn status_click(&self, event: &str) {
+        self.send(&ServerMessage::StatusClick {
+            event: event.to_string(),
+        });
+    }
+
     pub fn locked(&self, locked: bool) {
         self.send(&ServerMessage::Locked { locked });
     }

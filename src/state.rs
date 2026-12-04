@@ -1,3 +1,4 @@
+use jay_config::_private::ipc::StatusTarget;
 use crate::acceptor::Acceptor;
 use crate::async_engine::AsyncEngine;
 use crate::async_engine::SpawnedFuture;
@@ -309,6 +310,8 @@ pub struct State {
     pub config_locked_shortcuts: Cell<bool>,
     pub config_commands: CopyHashMap<u64, Rc<JayCommand>>,
     pub config_command_ids: NumCell<u64>,
+    /// The parts of the status that can be clicked, as reported by the status command.
+    pub status_targets: CloneCell<Rc<Vec<StatusTarget>>>,
     /// Set while a command from `jay command` is being run by the configuration.
     pub running_command: Cell<bool>,
     pub theme: Theme,

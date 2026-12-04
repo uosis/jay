@@ -166,6 +166,19 @@ pub enum ServerMessage {
         id: u64,
         command: String,
     },
+    StatusClick {
+        event: String,
+    },
+}
+
+/// A part of the status text that is a component of an i3bar status command.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct StatusTarget {
+    /// The byte offsets of the component in the status markup.
+    pub start: u32,
+    pub end: u32,
+    pub name: Option<String>,
+    pub instance: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -1224,6 +1237,9 @@ pub enum ClientMessage<'a> {
     SetWindowTitleFormat {
         window: Window,
         format: Option<String>,
+    },
+    SetStatusTargets {
+        targets: Vec<StatusTarget>,
     },
 }
 

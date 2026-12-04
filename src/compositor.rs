@@ -326,6 +326,7 @@ fn start_compositor2(
         config: Default::default(),
         config_locked_shortcuts: Default::default(),
         config_commands: Default::default(),
+        status_targets: Default::default(),
         running_command: Default::default(),
         config_command_ids: Default::default(),
         input_device_ids: Default::default(),

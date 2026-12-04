@@ -1,5 +1,6 @@
 //! Knobs for changing the status text.
 
+use crate::_private::ipc::StatusTarget;
 use crate::exec::Command;
 use crate::io::Async;
 use crate::tasks::spawn;
@@ -42,6 +43,9 @@ pub enum MessageFormat {
     ///
     /// The separator between individual components can be set using [`set_i3bar_separator`].
     ///
+    /// If the command asks for click events in its header, clicks and scrolling on its
+    /// components with the mouse are written to its stdin, as in i3bar.
+    ///
     /// [i3bar]: https://github.com/i3/i3/blob/next/docs/i3bar-protocol
     I3Bar,
 }
@@ -75,8 +79,18 @@ pub fn set_status_command(format: MessageFormat, mut command: impl BorrowMut<Com
     }
     let (mut read, write) = pipe!();
     let (mut stderr_read, stderr_write) = pipe!();
+    // Click events. The pipe does not block the compositor if the command is slow to read.
+    let (stdin_read, stdin_write) = match uapi::pipe2(c::O_CLOEXEC) {
+        Ok(p) => p,
+        Err(e) => {
+            log::error!("Could not create a pipe: {}", Report::new(e));
+            return;
+        }
+    };
+    let _ = uapi::fcntl_setfl(stdin_write.raw(), c::O_NONBLOCK);
+    get!().set_status_stdin(Some(stdin_write));
     let command = command.borrow_mut();
-    command.stdout(write).stderr(stderr_write).spawn();
+    command.stdout(write).stderr(stderr_write).stdin(stdin_read).spawn();
     let name = command.prog.clone();
     let name2 = command.prog.clone();
     let stderr_handle = spawn(async move {
@@ -127,6 +141,7 @@ pub fn set_status_command(format: MessageFormat, mut command: impl BorrowMut<Com
 
 /// Unsets the previously set status command.
 pub fn unset_status_command() {
+    get!().set_status_stdin(None);
     get!().set_status_tasks(vec![]);
 }
 
@@ -145,9 +160,12 @@ async fn handle_i3bar(name: String, mut read: BufReader<Async<OwnedFd>>) {
     #[derive(Deserialize)]
     struct Version {
         version: i32,
+        click_events: Option<bool>,
     }
     #[derive(Deserialize)]
     struct Component {
+        name: Option<String>,
+        instance: Option<String>,
         markup: Option<String>,
         full_text: String,
         color: Option<String>,
@@ -190,8 +208,15 @@ async fn handle_i3bar(name: String, mut read: BufReader<Async<OwnedFd>>) {
     }
     read_line!();
     match serde_json::from_str::<Version>(&line) {
-        Ok(v) if v.version == 1 => {}
-        Ok(v) => log::warn!("Unexpected i3bar format version: {}", v.version),
+        Ok(v) => {
+            if v.version != 1 {
+                log::warn!("Unexpected i3bar format version: {}", v.version);
+            }
+            if v.click_events == Some(true) {
+                // click events are an endless array
+                get!().write_status_stdin(b"[\n");
+            }
+        }
         Err(e) => {
             log::warn!(
                 "Could not deserialize i3bar version message: {}",
@@ -227,6 +252,7 @@ async fn handle_i3bar(name: String, mut read: BufReader<Async<OwnedFd>>) {
             _ => r##" <span color="#333333">|</span> "##,
         };
         status.clear();
+        let mut targets = vec![];
         let mut gap = Gap::None;
         for component in &components {
             if component.full_text.is_empty() {
@@ -245,6 +271,7 @@ async fn handle_i3bar(name: String, mut read: BufReader<Async<OwnedFd>>) {
                 }
             }
             gap = component.gap();
+            let start = status.len();
             let have_span = component.color.is_some() || component.background.is_some();
             if have_span {
                 status.push_str("<span");
@@ -264,8 +291,17 @@ async fn handle_i3bar(name: String, mut read: BufReader<Async<OwnedFd>>) {
             if have_span {
                 status.push_str("</span>");
             }
+            if component.name.is_some() || component.instance.is_some() {
+                targets.push(StatusTarget {
+                    start: start as u32,
+                    end: status.len() as u32,
+                    name: component.name.clone(),
+                    instance: component.instance.clone(),
+                });
+            }
         }
         set_status(&status);
+        get!().set_status_targets(targets);
     }
 }
 

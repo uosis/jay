@@ -34,6 +34,7 @@ use crate::ifs::wl_output::PersistentOutputState;
 use crate::ifs::wl_output::WlOutputGlobal;
 use crate::ifs::wl_seat::BTN_LEFT;
 use crate::ifs::wl_seat::BTN_MIDDLE;
+use crate::ifs::wl_seat::BTN_RIGHT;
 use crate::ifs::wl_seat::NodeSeatState;
 use crate::ifs::wl_seat::SeatId;
 use crate::ifs::wl_seat::WlSeatGlobal;
@@ -128,6 +129,7 @@ use smallvec::SmallVec;
 use std::cell::Cell;
 use std::cell::RefCell;
 use std::fmt::Debug;
+use std::fmt::Write as _;
 use std::fmt::Formatter;
 use std::ops::BitOrAssign;
 use std::ops::Deref;
@@ -935,7 +937,8 @@ impl OutputNode {
                 if let Some(scale) = scale {
                     width = (width as f64 / scale).round() as _;
                 }
-                let pos = self.tray_start_rel.get() - width - 1;
+                let padding = ns.rects.bar_rel.get().height() / 2;
+                let pos = self.tray_start_rel.get() - width - padding;
                 status.tex_x = pos;
             }
         }
@@ -1603,7 +1606,20 @@ impl OutputNode {
         if bar_rect_rel.not_contains(x, y) {
             return false;
         }
-        let (x, _) = bar_rect_rel.translate(x, y);
+        let (x, y) = bar_rect_rel.translate(x, y);
+        let i3_button = match button {
+            BTN_LEFT => 1,
+            BTN_MIDDLE => 2,
+            BTN_RIGHT => 3,
+            _ => 0,
+        };
+        if i3_button != 0 && self.status_button(x, y, i3_button) {
+            return true;
+        }
+        if button == BTN_RIGHT {
+            // the workspace buttons are for the other buttons
+            return true;
+        }
         let ws = 'ws: {
             let rd = self.render_data.borrow_mut();
             for title in &rd.titles {
@@ -1617,6 +1633,90 @@ impl OutputNode {
             ws.node_state[LiveTL].output.get().hide_overlay();
         } else {
             self.state.show_workspace2(Some(seat), self, &ws);
+        }
+        true
+    }
+
+    /// Sends a click on a component of the status command to the command. Returns whether
+    /// the click was on the status text.
+    ///
+    /// `button` is the number of the button in the i3bar protocol.
+    fn status_button(&self, x: i32, y: i32, button: u32) -> bool {
+        let (tex_x, width, height) = {
+            let rd = self.render_data.borrow();
+            let Some(status) = &rd.status else {
+                return false;
+            };
+            let Some(texture) = status.tex.texture() else {
+                return false;
+            };
+            let (w, h) = texture.size();
+            (status.tex_x, w, h)
+        };
+        let scale = self.node_state[LiveTL].scale.get();
+        let scale = if scale == 1 {
+            None
+        } else {
+            Some(scale.to_f64())
+        };
+        let to_logical = |v: i32| match scale {
+            Some(s) => (v as f64 / s).round() as i32,
+            _ => v,
+        };
+        let (width, height) = (to_logical(width), to_logical(height));
+        if x < tex_x || x >= tex_x + width {
+            return false;
+        }
+        let targets = self.state.status_targets.get();
+        if targets.is_empty() {
+            return true;
+        }
+        let status = self.status.get();
+        let font = self.node_state[LiveTL].theme.bar_font.get();
+        // where the pointer is in the layout of the text, in pixels
+        let local = x - tex_x;
+        let physical = match scale {
+            Some(s) => (local as f64 * s).round() as i32,
+            _ => local,
+        };
+        let measure = |end: usize| {
+            let (width, ink_x) =
+                crate::text::measure_markup_width(&font, status.get(..end)?, scale).ok()?;
+            Some((width, ink_x))
+        };
+        let Some((_, ink_x)) = measure(status.len()) else {
+            return true;
+        };
+        let pos = physical + ink_x;
+        for target in targets.iter() {
+            let (Some((start, _)), Some((end, _))) =
+                (measure(target.start as usize), measure(target.end as usize))
+            else {
+                continue;
+            };
+            if pos < start || pos >= end {
+                continue;
+            }
+            let mut event = String::new();
+            let _ = write!(event, "{{");
+            if let Some(name) = &target.name {
+                let _ = write!(event, r#""name":{},"#, json_string(name));
+            }
+            if let Some(instance) = &target.instance {
+                let _ = write!(event, r#""instance":{},"#, json_string(instance));
+            }
+            let to_logical_f = |v: i32| to_logical(v);
+            let _ = write!(
+                event,
+                r#""button":{button},"modifiers":[],"x":{x},"y":{y},"relative_x":{},"relative_y":{y},"width":{},"height":{height}"#,
+                to_logical_f(pos - start),
+                to_logical_f(end - start),
+            );
+            let _ = write!(event, "}}");
+            if let Some(config) = self.state.config.get() {
+                config.status_click(&event);
+            }
+            break;
         }
         true
     }
@@ -2654,7 +2754,7 @@ impl NodeBase for OutputNode {
         state: ButtonState,
         _serial: u64,
     ) {
-        if button != BTN_LEFT && button != BTN_MIDDLE {
+        if button != BTN_LEFT && button != BTN_MIDDLE && button != BTN_RIGHT {
             return;
         }
         if state != ButtonState::Pressed {
@@ -2670,6 +2770,18 @@ impl NodeBase for OutputNode {
         };
         if steps == 0 {
             return;
+        }
+        // scrolling over a component of the status goes to the status command, as in i3bar
+        if let Some((x, y)) = self.pointer_positions.get(&PointerType::Seat(seat.id()))
+            && self.node_state[LiveTL].rects.bar_rel.get().contains(x, y)
+        {
+            let (bx, by) = self.node_state[LiveTL].rects.bar_rel.get().translate(x, y);
+            let button = if steps < 0 { 4 } else { 5 };
+            for _ in 0..steps.abs() {
+                if self.status_button(bx, by, button) {
+                    return;
+                }
+            }
         }
         let Some(ws) = self.node_state[LiveTL].workspace.get() else {
             return;
@@ -3145,4 +3257,21 @@ impl Transactionable for OutputNode {
             self.state.damage(self.node_state[RenderTL].pos.get());
         }
     }
+}
+
+fn json_string(s: &str) -> String {
+    let mut res = String::with_capacity(s.len() + 2);
+    res.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => res.push_str("\\\""),
+            '\\' => res.push_str("\\\\"),
+            c if (c as u32) < 0x20 => {
+                let _ = write!(res, "\\u{:04x}", c as u32);
+            }
+            c => res.push(c),
+        }
+    }
+    res.push('"');
+    res
 }

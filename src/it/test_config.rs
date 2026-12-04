@@ -55,6 +55,7 @@ use jay_config::window::WindowType;
 use jay_config::workspace::WorkspaceDisplayOrder;
 use jay_config::xwayland::XScalingMode;
 use std::cell::Cell;
+use std::cell::RefCell;
 use std::ops::Deref;
 use std::ptr;
 use std::rc::Rc;
@@ -80,6 +81,7 @@ where
         srv: Cell::new(None),
         responses: Default::default(),
         invoked_shortcuts: Default::default(),
+        status_clicks: Default::default(),
         graphics_initialized: Cell::new(false),
         window_matches: Default::default(),
         client_matches: Default::default(),
@@ -190,6 +192,7 @@ unsafe extern "C" fn handle_msg(data: *const u8, msg: *const u8, size: usize) {
         }
         ServerMessage::Locked { .. } => {}
         ServerMessage::Command { .. } => {}
+        ServerMessage::StatusClick { event } => tc.status_clicks.borrow_mut().push(event),
     }
 }
 
@@ -227,6 +230,7 @@ pub struct TestConfig {
     srv: Cell<Option<ServerData>>,
     responses: Stack<Response>,
     pub invoked_shortcuts: CopyHashMap<(SeatId, ModifiedKeySym), ()>,
+    pub status_clicks: RefCell<Vec<String>>,
     pub graphics_initialized: Cell<bool>,
     pub window_matches: CopyHashMap<WindowMatch, ()>,
     pub client_matches: CopyHashMap<ClientMatch, ()>,

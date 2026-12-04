@@ -20,6 +20,8 @@ use crate::_private::ipc::Response;
 use crate::_private::ipc::ServerFeature;
 use crate::_private::ipc::ServerMessage;
 use crate::_private::ipc::WorkspaceSource;
+use crate::_private::ipc::StatusTarget;
+use uapi::OwnedFd;
 use crate::_private::logging;
 use crate::Axis;
 use crate::Direction;
@@ -176,6 +178,7 @@ pub(crate) struct ConfigClient {
     write_interests: RefCell<HashMap<PollableId, Interest>>,
     tasks: Tasks,
     status_task: Cell<Vec<JoinHandle<()>>>,
+    status_stdin: RefCell<Option<Rc<OwnedFd>>>,
     i3bar_separator: RefCell<Option<Rc<String>>>,
     pressed_keysym: Cell<Option<KeySym>>,
     client_match_handlers: RefCell<HashMap<ClientMatcher, ClientMatchHandler>>,
@@ -329,6 +332,7 @@ pub unsafe extern "C" fn init(
         write_interests: Default::default(),
         tasks: Default::default(),
         status_task: Default::default(),
+        status_stdin: Default::default(),
         i3bar_separator: Default::default(),
         pressed_keysym: Cell::new(None),
         client_match_handlers: Default::default(),
@@ -961,6 +965,24 @@ impl ConfigClient {
 
     pub fn set_status(&self, status: &str) {
         self.send(&ClientMessage::SetStatus { status });
+    }
+
+    pub fn set_status_targets(&self, targets: Vec<StatusTarget>) {
+        self.send(&ClientMessage::SetStatusTargets { targets });
+    }
+
+    /// Sets the pipe to the stdin of the status command, which receives click events.
+    pub fn set_status_stdin(&self, fd: Option<OwnedFd>) {
+        *self.status_stdin.borrow_mut() = fd.map(Rc::new);
+    }
+
+    /// Writes to the stdin of the status command. Data is dropped if the command does
+    /// not read it.
+    pub fn write_status_stdin(&self, data: &[u8]) {
+        let Some(fd) = self.status_stdin.borrow().clone() else {
+            return;
+        };
+        let _ = uapi::write(fd.raw(), data);
     }
 
     pub fn set_status_tasks(&self, tasks: Vec<JoinHandle<()>>) {
@@ -3034,6 +3056,9 @@ impl ConfigClient {
                     },
                 };
                 self.send(&ClientMessage::CommandResult { id, error });
+            }
+            ServerMessage::StatusClick { event } => {
+                self.write_status_stdin(format!("{event},\n").as_bytes());
             }
             ServerMessage::Locked { locked } => {
                 self.locked.set(locked);

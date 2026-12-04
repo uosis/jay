@@ -8,6 +8,13 @@ windows, only they can be captured, and outputs cannot be captured. This allows
 other users, connected through a `wp_security_context_v1` socket, to share their
 own windows with a screen-sharing portal.
 
+## Clickable Status
+
+Status commands that use the i3bar protocol and ask for click events now receive
+clicks (left, middle, right) and scrolling on their components, so that, for example,
+the volume block of i3status-rs can be clicked to mute. The status text also has
+padding at the end of the bar, like the workspace names.
+
 ## Commands
 
 `jay command <action>` runs an action in the running compositor, for example

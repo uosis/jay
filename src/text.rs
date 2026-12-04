@@ -273,6 +273,29 @@ fn render_fitting(
     )
 }
 
+/// Measures markup. Returns the logical width of the text and the x coordinate of the left
+/// edge of its ink (which is where a rendered texture of the text starts).
+pub fn measure_markup_width(
+    font: &str,
+    text: &str,
+    scale: Option<f64>,
+) -> Result<(i32, i32), TextError> {
+    let fd = uapi::memfd_create("text-measure", c::MFD_CLOEXEC)
+        .map_err(|e| TextError::MapMemfd(OsError::from(e.0)))?;
+    let memfd = Memfd {
+        fd,
+        size: Default::default(),
+        size_changed: Default::default(),
+        mapping: Default::default(),
+    };
+    let data = create_data(&memfd, font, 1, 1, scale)?;
+    data.layout.set_markup(text);
+    Ok((
+        data.layout.logical_pixel_rect().width(),
+        data.layout.inc_pixel_rect().x1(),
+    ))
+}
+
 #[derive(Debug, Copy, Clone, Default)]
 pub struct TextMeasurement {
     ink_rect: Rect,

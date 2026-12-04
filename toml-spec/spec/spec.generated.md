@@ -5123,6 +5123,9 @@ The string should have one of the following values:
 - `i3bar`:
 
   The messages are in i3bar format.
+  
+  If the command asks for click events in its header, clicks and scrolling on its
+  components are written to its stdin, as in i3bar.
 
 
 

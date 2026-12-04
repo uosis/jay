@@ -25,10 +25,9 @@ async fn test(run: Rc<TestRun>) -> TestResult {
             bail!("Status has no texture");
         };
         let (width, _) = tex.size();
-        tassert_eq!(
-            status.tex_x + width + 1,
-            output.node_state[LiveTL].rects.bar_rel.get().width()
-        );
+        // the status has padding at the end of the bar, as the workspace names have
+        let bar = output.node_state[LiveTL].rects.bar_rel.get();
+        tassert_eq!(status.tex_x + width + bar.height() / 2, bar.width());
     }
     run.cfg.set_scale(output, 1.5)?;
     run.state.idle().await;
@@ -55,7 +54,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         let logical = (width as f64 / 1.5).round() as i32;
         tassert!(logical > 0);
         tassert!(status.tex_x > prev_x2);
-        tassert_eq!(status.tex_x + logical + 1, bar.width());
+        tassert_eq!(status.tex_x + logical + bar.height() / 2, bar.width());
     }
 
     run.cfg.show_workspace(ds.seat.id(), "1")?;
