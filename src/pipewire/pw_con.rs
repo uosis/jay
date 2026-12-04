@@ -313,12 +313,38 @@ impl PwConHolder {
             sun_family: c::AF_UNIX as _,
             ..uapi::pod_zeroed()
         };
-        let Some(xrd) = *XDG_RUNTIME_DIR else {
+        // The socket is PIPEWIRE_REMOTE (default pipewire-0) in the first of
+        // PIPEWIRE_RUNTIME_DIR, XDG_RUNTIME_DIR and /run/pipewire (where a system-wide
+        // daemon has it) that has it.
+        let remote = match std::env::var("PIPEWIRE_REMOTE") {
+            Ok(remote) if !remote.is_empty() => remote,
+            _ => "pipewire-0".to_string(),
+        };
+        let mut candidates = vec![];
+        if remote.starts_with('/') {
+            candidates.push(remote);
+        } else {
+            let dirs = [
+                std::env::var("PIPEWIRE_RUNTIME_DIR")
+                    .ok()
+                    .filter(|d| !d.is_empty()),
+                XDG_RUNTIME_DIR.map(|d| d.to_string()),
+                Some("/run/pipewire".to_string()),
+            ];
+            for dir in dirs.into_iter().flatten() {
+                candidates.push(format!("{dir}/{remote}"));
+            }
+        }
+        let Some(socket) = candidates
+            .iter()
+            .find(|c| std::path::Path::new(c).exists())
+            .or(candidates.first())
+        else {
             return Err(PwConError::XrdNotSet);
         };
         {
             let mut path = uapi::as_bytes_mut(&mut addr.sun_path[..]);
-            let _ = write!(path, "{xrd}/pipewire-0");
+            let _ = write!(path, "{socket}");
         }
         if let Err(e) = ring.connect(&fd, &addr).await {
             return Err(PwConError::ConnectSocket(e));
