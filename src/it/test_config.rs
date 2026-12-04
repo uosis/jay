@@ -53,6 +53,7 @@ use jay_config::window::Window;
 use jay_config::window::WindowMatcher;
 use jay_config::window::WindowType;
 use jay_config::workspace::WorkspaceDisplayOrder;
+use jay_config::workspace::WorkspaceEvent;
 use jay_config::xwayland::XScalingMode;
 use std::cell::Cell;
 use std::cell::RefCell;
@@ -82,6 +83,7 @@ where
         responses: Default::default(),
         invoked_shortcuts: Default::default(),
         status_clicks: Default::default(),
+        workspace_events: Default::default(),
         graphics_initialized: Cell::new(false),
         window_matches: Default::default(),
         client_matches: Default::default(),
@@ -193,6 +195,7 @@ unsafe extern "C" fn handle_msg(data: *const u8, msg: *const u8, size: usize) {
         ServerMessage::Locked { .. } => {}
         ServerMessage::Command { .. } => {}
         ServerMessage::StatusClick { event } => tc.status_clicks.borrow_mut().push(event),
+        ServerMessage::WorkspaceEvent { event } => tc.workspace_events.borrow_mut().push(event),
     }
 }
 
@@ -231,6 +234,7 @@ pub struct TestConfig {
     responses: Stack<Response>,
     pub invoked_shortcuts: CopyHashMap<(SeatId, ModifiedKeySym), ()>,
     pub status_clicks: RefCell<Vec<String>>,
+    pub workspace_events: RefCell<Vec<WorkspaceEvent>>,
     pub graphics_initialized: Cell<bool>,
     pub window_matches: CopyHashMap<WindowMatch, ()>,
     pub client_matches: CopyHashMap<ClientMatch, ()>,
@@ -328,6 +332,31 @@ impl TestConfig {
         })?;
         get_response!(reply, GetSeatKeyboardWorkspace { workspace });
         Ok(workspace)
+    }
+
+    pub fn get_seat_keyboard_workspace_name(&self, seat: SeatId) -> TestResult<Option<String>> {
+        let reply = self.send_with_reply(ClientMessage::GetSeatKeyboardWorkspaceName {
+            seat: Seat(seat.raw() as _),
+        })?;
+        get_response!(reply, GetSeatKeyboardWorkspaceName { name });
+        Ok(name)
+    }
+
+    pub fn rename_workspace(&self, from: &str, to: &str) -> TestResult {
+        let workspace = self.get_workspace(from)?;
+        let reply = self.send_with_reply(ClientMessage::RenameWorkspace {
+            workspace,
+            name: to.to_string(),
+        })?;
+        get_response!(reply, RenameWorkspace { error });
+        if let Some(e) = error {
+            bail!("Could not rename workspace: {}", e);
+        }
+        Ok(())
+    }
+
+    pub fn take_workspace_events(&self) -> Vec<WorkspaceEvent> {
+        std::mem::take(&mut *self.workspace_events.borrow_mut())
     }
 
     pub fn focus_parent(&self, seat: SeatId) -> TestResult {
