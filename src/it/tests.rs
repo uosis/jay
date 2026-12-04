@@ -224,6 +224,7 @@ mod t2026_12_01_nodes_stack;
 mod t2026_12_01_output_bar_button;
 mod t2026_12_01_output_find_tree;
 mod t2026_12_01_navigation_actions;
+mod t2026_12_03_command_with_grab;
 mod t2026_12_03_container_title_format;
 mod t2026_12_03_focus_last;
 mod t2026_12_03_tree_query_focus;

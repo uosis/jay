@@ -243,8 +243,12 @@ impl NodeSeatState {
             seat.kb_owner
                 .set_kb_node(&seat, seat.state.root.clone(), seat.state.next_serial(None));
             // log::info!("keyboard_node = root");
+            let pending = seat.pending_command_focus.take().and_then(|w| w.upgrade());
             if focus_last {
-                output.node_do_focus(&seat, Direction::Unspecified);
+                match pending {
+                    Some(node) if node.node_visible(LiveTL) => seat.focus_node(node),
+                    _ => output.node_do_focus(&seat, Direction::Unspecified),
+                }
             }
         }
     }

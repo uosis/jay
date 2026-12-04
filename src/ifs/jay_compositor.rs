@@ -578,9 +578,17 @@ impl JayCompositorRequestHandler for JayCompositor {
             obj.send_failed("There is no configuration");
             return Ok(());
         };
+        if state.lock.locked[LiveTL].get() {
+            obj.send_failed("The session is locked");
+            return Ok(());
+        }
         state.config_commands.set(command_id, obj);
-        // The configuration normally answers before this returns.
+        // The configuration normally answers before this returns. While it runs the
+        // command, actions that are relative to the focus ignore layer surfaces that hold
+        // the keyboard, such as a launcher.
+        state.running_command.set(true);
         config.command(command_id, req.command);
+        state.running_command.set(false);
         Ok(())
     }
 

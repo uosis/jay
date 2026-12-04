@@ -309,6 +309,8 @@ pub struct State {
     pub config_locked_shortcuts: Cell<bool>,
     pub config_commands: CopyHashMap<u64, Rc<JayCommand>>,
     pub config_command_ids: NumCell<u64>,
+    /// Set while a command from `jay command` is being run by the configuration.
+    pub running_command: Cell<bool>,
     pub theme: Theme,
     pub pending_container_layout_phase: AsyncQueue<Rc<ContainerNode>>,
     pub pending_container_post_layout_phase: AsyncQueue<Rc<ContainerNode>>,

@@ -284,6 +284,8 @@ pub struct WlSeatGlobal {
     primary_selection_serial: Cell<u64>,
     pointer_owner: PointerOwnerHolder,
     kb_owner: KbOwnerHolder,
+    /// The node that a command focused while the keyboard was grabbed.
+    pending_command_focus: RefCell<Option<Weak<dyn Node>>>,
     gesture_owner: GestureOwnerHolder,
     touch_owner: TouchOwnerHolder,
     dropped_dnd: RefCell<Option<DroppedDnd>>,
@@ -461,6 +463,7 @@ impl WlSeatGlobal {
             primary_selection_serial: Cell::new(0),
             pointer_owner: Default::default(),
             kb_owner: Default::default(),
+            pending_command_focus: Default::default(),
             gesture_owner: Default::default(),
             touch_owner: Default::default(),
             dropped_dnd: RefCell::new(None),
@@ -625,15 +628,48 @@ impl WlSeatGlobal {
     }
 
     pub fn get_keyboard_node(&self) -> Rc<dyn Node> {
-        self.keyboard_node.get()
+        self.command_node()
+    }
+
+    /// The node that configuration actions act on.
+    ///
+    /// This is the keyboard focus, except while a command is running and the keyboard
+    /// focus is a surface that is not a window, such as a launcher's layer surface or a
+    /// popup of one. Such surfaces are not part of the tree, so actions that are
+    /// relative to the focus (splitting, moving, focusing a neighbor) would find nothing
+    /// to act on. A command does not depend on who receives the keyboard, so it acts on
+    /// the node that a previous command focused in the meantime, or else on the most
+    /// recently focused node that is not such a surface.
+    fn command_node(&self) -> Rc<dyn Node> {
+        let kb = self.keyboard_node.get();
+        if !self.state.running_command.get() || !is_windowless_surface(&kb) {
+            return kb;
+        }
+        let pending = self.pending_command_focus.borrow().as_ref().and_then(|w| w.upgrade());
+        if let Some(node) = pending
+            && node.node_visible(LiveTL)
+        {
+            return node;
+        }
+        let mut entry = self.focus_history.last();
+        while let Some(e) = entry {
+            if let Some(node) = e.node.upgrade()
+                && !is_windowless_surface(&node)
+                && node.node_visible(LiveTL)
+            {
+                return node;
+            }
+            entry = e.prev();
+        }
+        kb
     }
 
     pub fn get_keyboard_output(&self) -> Option<Rc<OutputNode>> {
-        self.keyboard_node.get().node_output()
+        self.command_node().node_output()
     }
 
     pub fn get_keyboard_workspace(&self) -> Option<Rc<WorkspaceNode>> {
-        let node = self.keyboard_node.get();
+        let node = self.command_node();
         if let Some(ws) = node.node_workspace() {
             return Some(ws);
         }
@@ -663,7 +699,7 @@ impl WlSeatGlobal {
     }
 
     pub fn set_workspace(self: &Rc<Self>, ws: &Rc<WorkspaceNode>) {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
+        let Some(tl) = self.command_node().node_toplevel() else {
             return;
         };
         toplevel_set_workspace(&self.state, tl, ws);
@@ -679,7 +715,7 @@ impl WlSeatGlobal {
         if !move_window {
             return None;
         }
-        let tl = self.keyboard_node.get().node_toplevel()?;
+        let tl = self.command_node().node_toplevel()?;
         self.set_workspace(ws);
         Some(tl)
     }
@@ -743,13 +779,13 @@ impl WlSeatGlobal {
     }
 
     pub fn set_fullscreen(&self, fullscreen: bool) {
-        if let Some(tl) = self.keyboard_node.get().node_toplevel() {
+        if let Some(tl) = self.command_node().node_toplevel() {
             tl.tl_set_fullscreen(fullscreen, None);
         }
     }
 
     pub fn get_fullscreen(&self) -> bool {
-        if let Some(tl) = self.keyboard_node.get().node_toplevel() {
+        if let Some(tl) = self.command_node().node_toplevel() {
             return tl.tl_data().is_fullscreen[LiveTL].get();
         }
         false
@@ -845,7 +881,7 @@ impl WlSeatGlobal {
     }
 
     fn kb_target_container(&self, target: ContainerTarget) -> Option<Rc<ContainerNode>> {
-        let tl = self.keyboard_node.get().node_toplevel()?;
+        let tl = self.command_node().node_toplevel()?;
         toplevel_target_container(&tl, target)
     }
 
@@ -860,7 +896,7 @@ impl WlSeatGlobal {
     }
 
     pub fn set_mono(&self, target: ContainerTarget, mono: bool) {
-        if let Some(tl) = self.keyboard_node.get().node_toplevel() {
+        if let Some(tl) = self.command_node().node_toplevel() {
             toplevel_set_target_mono(&tl, target, mono);
         }
     }
@@ -890,14 +926,14 @@ impl WlSeatGlobal {
     }
 
     pub fn create_split(&self, axis: ContainerSplit) {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
+        let Some(tl) = self.command_node().node_toplevel() else {
             return;
         };
         toplevel_create_split(&self.state, tl, axis);
     }
 
     pub fn create_split_relative(&self, axis: RelativeAxis) {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
+        let Some(tl) = self.command_node().node_toplevel() else {
             return;
         };
         let pos = tl.node_absolute_position(LiveTL);
@@ -909,7 +945,7 @@ impl WlSeatGlobal {
     }
 
     pub fn focus_parent(self: &Rc<Self>) {
-        if let Some(tl) = self.keyboard_node.get().node_toplevel()
+        if let Some(tl) = self.command_node().node_toplevel()
             && let Some(parent) = tl.tl_data().parent.get()
             && let Some(tl) = parent.node_toplevel()
         {
@@ -921,7 +957,7 @@ impl WlSeatGlobal {
     /// Focuses the child of the focused container that was focused most recently. This
     /// undoes `focus_parent`.
     pub fn focus_child(self: &Rc<Self>) {
-        if let Some(container) = self.keyboard_node.get().node_into_container()
+        if let Some(container) = self.command_node().node_into_container()
             && let Some(child) = container.last_active_child()
         {
             child.node_do_focus_dyn(self, Direction::Unspecified);
@@ -1002,14 +1038,14 @@ impl WlSeatGlobal {
     }
 
     pub fn get_floating(self: &Rc<Self>) -> Option<bool> {
-        match self.keyboard_node.get().node_toplevel() {
+        match self.command_node().node_toplevel() {
             Some(tl) => Some(tl.tl_data().parent_is_float.get()),
             _ => None,
         }
     }
 
     pub fn set_floating(self: &Rc<Self>, floating: bool) {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
+        let Some(tl) = self.command_node().node_toplevel() else {
             return;
         };
         toplevel_set_floating(&self.state, tl, floating);
@@ -1040,15 +1076,15 @@ impl WlSeatGlobal {
     }
 
     pub fn close(self: &Rc<Self>) {
-        let kb_node = self.keyboard_node.get();
+        let kb_node = self.command_node();
         if let Some(tl) = kb_node.node_toplevel() {
             tl.tl_close();
         }
     }
 
     pub fn move_focus(self: &Rc<Self>, direction: Direction) {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
-            if let Some(ws) = self.keyboard_node.get().node_into_workspace()
+        let Some(tl) = self.command_node().node_toplevel() else {
+            if let Some(ws) = self.command_node().node_into_workspace()
                 && let Some(target) = self
                     .state
                     .find_output_in_direction(&ws.node_state[LiveTL].output.get(), direction)
@@ -1077,7 +1113,7 @@ impl WlSeatGlobal {
     fn warp_target(&self, target: WarpTarget) -> Option<Rc<dyn Node>> {
         let node: Rc<dyn Node> = match target {
             WarpTarget::Window => {
-                let node = self.keyboard_node.get();
+                let node = self.command_node();
                 match node.clone().node_toplevel() {
                     Some(tl) => tl,
                     _ => node,
@@ -1106,9 +1142,9 @@ impl WlSeatGlobal {
     }
 
     pub fn move_focused(self: &Rc<Self>, direction: Direction) {
-        let kb_node = self.keyboard_node.get();
+        let kb_node = self.command_node();
         let Some(tl) = kb_node.node_toplevel() else {
-            if let Some(ws) = self.keyboard_node.get().node_into_workspace()
+            if let Some(ws) = self.command_node().node_into_workspace()
                 && let Some(target) = self
                     .state
                     .find_output_in_direction(&ws.node_state[LiveTL].output.get(), direction)
@@ -1150,7 +1186,7 @@ impl WlSeatGlobal {
         first: impl FnOnce(&LinkedList<FocusHistoryData>) -> Option<NodeRef<FocusHistoryData>>,
         walk: bool,
     ) -> Option<(Rc<dyn Node>, bool)> {
-        let original = self.keyboard_node.get();
+        let original = self.command_node();
         let mut output = None;
         let mut workspace = None;
         if let Some(old) = original.node_location() {
@@ -1194,6 +1230,10 @@ impl WlSeatGlobal {
                 return None;
             }
             let node = node.node.upgrade()?;
+            if self.state.running_command.get() && is_windowless_surface(&node) {
+                // commands act on windows, not on a launcher that holds the keyboard
+                return None;
+            }
             if self.focus_history_same_workspace.get() {
                 let new = node.node_location()?;
                 let o = match new {
@@ -1326,7 +1366,7 @@ impl WlSeatGlobal {
             n.node_visible(LiveTL) && n.node_accepts_focus()
         }
 
-        let current = self.keyboard_node.get();
+        let current = self.command_node();
         let Some(output) = current.node_output() else {
             return;
         };
@@ -1474,7 +1514,7 @@ impl WlSeatGlobal {
     }
 
     pub fn focus_tiles(self: &Rc<Self>) {
-        let current = self.keyboard_node.get();
+        let current = self.command_node();
         if matches!(
             current.node_layer().layer(),
             NodeLayer::Tiled | NodeLayer::Fullscreen,
@@ -1960,14 +2000,14 @@ impl WlSeatGlobal {
     }
 
     pub fn pinned(&self) -> bool {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
+        let Some(tl) = self.command_node().node_toplevel() else {
             return false;
         };
         tl.tl_pinned()
     }
 
     pub fn set_pinned(&self, pinned: bool) {
-        let Some(tl) = self.keyboard_node.get().node_toplevel() else {
+        let Some(tl) = self.command_node().node_toplevel() else {
             return;
         };
         tl.tl_set_pinned(true, pinned);
@@ -2406,4 +2446,10 @@ pub async fn handle_warp_mouse_to_focus(state: Rc<State>) {
 pub enum CursorPositionType {
     Motion,
     Warp,
+}
+
+/// Whether the node is a surface that does not belong to a window, for example a layer
+/// surface or one of its popups.
+fn is_windowless_surface(node: &Rc<dyn Node>) -> bool {
+    node.clone().node_into_surface().is_some() && node.clone().node_toplevel().is_none()
 }

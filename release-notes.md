@@ -16,6 +16,12 @@ so that scripts and other programs can control Jay without simulating key
 presses. Configurations other than the TOML config can handle commands with
 `jay_config::on_command`.
 
+Commands do not depend on who holds the keyboard. While a launcher or another
+surface that is not a window, such as a layer surface, has the keyboard focus,
+commands that are relative to the focus act on the window that had it before,
+and focus changes made by commands take effect when the keyboard is released.
+Commands are rejected while the session is locked.
+
 ## More Navigation
 
 New actions: `focus-child` (undoes `focus-parent`), `focus-output`,

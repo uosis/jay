@@ -107,7 +107,11 @@ impl KbOwner for GrabKbOwner {
         seat.kb_owner.owner.set(seat.kb_owner.default.clone());
     }
 
-    fn set_kb_node(&self, _seat: &Rc<WlSeatGlobal>, _node: Rc<dyn Node>, _serial: u64) {
-        // nothing
+    fn set_kb_node(&self, seat: &Rc<WlSeatGlobal>, node: Rc<dyn Node>, _serial: u64) {
+        // The keyboard stays with the grabbing surface. A command still moves the focus
+        // within the tree, which takes effect when the grab ends.
+        if seat.state.running_command.get() {
+            *seat.pending_command_focus.borrow_mut() = Some(Rc::downgrade(&node));
+        }
     }
 }
