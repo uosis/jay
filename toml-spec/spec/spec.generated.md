@@ -3039,6 +3039,13 @@ The table has the following fields:
 
   The value of this field should be a boolean.
 
+- `workspace-hooks` (optional):
+
+  Hooks that run when workspaces are created, destroyed, renamed, shown or hidden,
+  and wrappers that are applied to spawned commands depending on the focused workspace.
+
+  The value of this field should be a [WorkspaceHooks](#types-WorkspaceHooks).
+
 - `show-bar` (optional):
 
   Configures whether the built-in bar is shown.
@@ -6159,6 +6166,35 @@ The table has the following fields:
   The value of this field should be a boolean.
 
 
+<a name="types-SpawnWrapper"></a>
+### `SpawnWrapper`
+
+A wrapper that is prepended to commands spawned while a matching workspace is focused.
+
+Values of this type should be tables.
+
+The table has the following fields:
+
+- `workspace` (required):
+
+  A regular expression that must match the name of the focused workspace.
+
+  The value of this field should be a string.
+
+- `except-programs` (optional):
+
+  A regular expression. Commands whose program (without directory) matches it are
+  not wrapped by this wrapper.
+
+  The value of this field should be a string.
+
+- `exec` (required):
+
+  The wrapper command. See `WorkspaceHooks` for the substitutions.
+
+  The value of this field should be a [Exec](#types-Exec).
+
+
 <a name="types-Status"></a>
 ### `Status`
 
@@ -7651,6 +7687,76 @@ The string should have one of the following values:
 
   Workspaces are sorted using natural ordering and cannot be manually dragged.
 
+
+
+<a name="types-WorkspaceHooks"></a>
+### `WorkspaceHooks`
+
+Describes hooks into the lifecycle of workspaces.
+
+The `on-*` actions run in the config process. While they run, the environment
+variables `JAY_WORKSPACE_EVENT` (`created`, `destroyed`, `renamed`, `shown` or `hidden`),
+`JAY_WORKSPACE_NAME` and, for renames, `JAY_WORKSPACE_OLD_NAME` are set for processes
+that they spawn. Spawn wrappers are not applied to processes spawned by these actions.
+
+A spawn wrapper applies if the workspace that has the keyboard focus of the first seat
+matches `workspace`. The first matching wrapper wins. The command becomes
+`<wrapper program> <wrapper args> <original program> <original args>`. In the wrapper,
+`$1`, `${name}`, etc. refer to the capture groups of the regular expression (`$$` is a
+literal `$`). Commands with attached file descriptors, such as the status command, are
+never wrapped. Use `except-programs` to exempt programs that need the compositor's
+privileges.
+
+- Example:
+
+  ```toml
+  [workspace-hooks]
+  on-created = { type = "exec", exec = ["workspace-hook"] }
+  on-destroyed = { type = "exec", exec = ["workspace-hook"] }
+  spawn-wrappers = [
+    { workspace = "^([a-z-]+)@", exec = ["run-as-user", "$1"] },
+  ]
+  ```
+
+Values of this type should be tables.
+
+The table has the following fields:
+
+- `on-created` (optional):
+
+  An action to run when a workspace is created.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-destroyed` (optional):
+
+  An action to run when a workspace is destroyed.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-renamed` (optional):
+
+  An action to run when a workspace is renamed.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-shown` (optional):
+
+  An action to run when a workspace becomes visible.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-hidden` (optional):
+
+  An action to run when a workspace stops being visible.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `spawn-wrappers` (optional):
+
+  Wrappers that are applied to spawned commands.
+
+  The value of this field should be an array of [SpawnWrappers](#types-SpawnWrapper).
 
 
 <a name="types-WorkspaceType"></a>

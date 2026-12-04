@@ -1374,6 +1374,16 @@ impl ConfigProxyHandler {
         Ok(())
     }
 
+    fn handle_get_seat_keyboard_workspace_name(&self, seat: Seat) -> Result<(), CphError> {
+        let seat = self.get_seat(seat)?;
+        // the keyboard focus can be on no workspace (e.g. nothing is focused yet)
+        let name = seat
+            .get_fallback_workspace()
+            .map(|ws| ws.name().to_string());
+        self.respond(Response::GetSeatKeyboardWorkspaceName { name });
+        Ok(())
+    }
+
     fn handle_show_workspace(
         &self,
         seat: Seat,
@@ -4069,6 +4079,9 @@ impl ConfigProxyHandler {
             ClientMessage::GetWorkspaceCapture { workspace } => self
                 .handle_get_workspace_capture(workspace)
                 .wrn("get_workspace_capture")?,
+            ClientMessage::GetSeatKeyboardWorkspaceName { seat } => self
+                .handle_get_seat_keyboard_workspace_name(seat)
+                .wrn("get_seat_keyboard_workspace_name")?,
             ClientMessage::SetNaturalScrollingEnabled { device, enabled } => self
                 .handle_set_natural_scrolling_enabled(device, enabled)
                 .wrn("set_natural_scrolling_enabled")?,

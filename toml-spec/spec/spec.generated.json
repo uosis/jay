@@ -1623,6 +1623,10 @@
           "type": "boolean",
           "description": "Configures whether the first container of a workspace starts in mono mode.\n\nIn mono mode, only one window of the container is visible at a time and\nthe title bars are laid out according to `default-mono-style`. This is\ni3's `workspace_layout tabbed`. Existing containers are not affected.\n\nThe default is `false`.\n"
         },
+        "workspace-hooks": {
+          "description": "Hooks that run when workspaces are created, destroyed, renamed, shown or hidden,\nand wrappers that are applied to spawned commands depending on the focused workspace.\n",
+          "$ref": "#/$defs/WorkspaceHooks"
+        },
         "show-bar": {
           "type": "boolean",
           "description": "Configures whether the built-in bar is shown.\n\nThe default is `true`.\n"
@@ -2846,6 +2850,28 @@
       },
       "required": []
     },
+    "SpawnWrapper": {
+      "description": "A wrapper that is prepended to commands spawned while a matching workspace is focused.\n",
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "description": "A regular expression that must match the name of the focused workspace."
+        },
+        "except-programs": {
+          "type": "string",
+          "description": "A regular expression. Commands whose program (without directory) matches it are\nnot wrapped by this wrapper.\n"
+        },
+        "exec": {
+          "description": "The wrapper command. See `WorkspaceHooks` for the substitutions.",
+          "$ref": "#/$defs/Exec"
+        }
+      },
+      "required": [
+        "workspace",
+        "exec"
+      ]
+    },
     "Status": {
       "description": "The configuration of a status program whose output will be shown in the bar.\n\n- Example:\n\n  ```toml\n  [status]\n  format = \"i3bar\"\n  exec = \"i3status\"\n  ```\n",
       "type": "object",
@@ -3605,6 +3631,41 @@
         "manual",
         "sorted"
       ]
+    },
+    "WorkspaceHooks": {
+      "description": "Describes hooks into the lifecycle of workspaces.\n\nThe `on-*` actions run in the config process. While they run, the environment\nvariables `JAY_WORKSPACE_EVENT` (`created`, `destroyed`, `renamed`, `shown` or `hidden`),\n`JAY_WORKSPACE_NAME` and, for renames, `JAY_WORKSPACE_OLD_NAME` are set for processes\nthat they spawn. Spawn wrappers are not applied to processes spawned by these actions.\n\nA spawn wrapper applies if the workspace that has the keyboard focus of the first seat\nmatches `workspace`. The first matching wrapper wins. The command becomes\n`<wrapper program> <wrapper args> <original program> <original args>`. In the wrapper,\n`$1`, `${name}`, etc. refer to the capture groups of the regular expression (`$$` is a\nliteral `$`). Commands with attached file descriptors, such as the status command, are\nnever wrapped. Use `except-programs` to exempt programs that need the compositor's\nprivileges.\n\n- Example:\n\n  ```toml\n  [workspace-hooks]\n  on-created = { type = \"exec\", exec = [\"workspace-hook\"] }\n  on-destroyed = { type = \"exec\", exec = [\"workspace-hook\"] }\n  spawn-wrappers = [\n    { workspace = \"^([a-z-]+)@\", exec = [\"run-as-user\", \"$1\"] },\n  ]\n  ```\n",
+      "type": "object",
+      "properties": {
+        "on-created": {
+          "description": "An action to run when a workspace is created.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-destroyed": {
+          "description": "An action to run when a workspace is destroyed.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-renamed": {
+          "description": "An action to run when a workspace is renamed.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-shown": {
+          "description": "An action to run when a workspace becomes visible.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-hidden": {
+          "description": "An action to run when a workspace stops being visible.",
+          "$ref": "#/$defs/Action"
+        },
+        "spawn-wrappers": {
+          "type": "array",
+          "description": "Wrappers that are applied to spawned commands.",
+          "items": {
+            "description": "",
+            "$ref": "#/$defs/SpawnWrapper"
+          }
+        }
+      },
+      "required": []
     },
     "WorkspaceType": {
       "type": "string",

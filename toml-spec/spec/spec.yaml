@@ -4104,6 +4104,12 @@ Config:
         i3's `workspace_layout tabbed`. Existing containers are not affected.
 
         The default is `false`.
+    workspace-hooks:
+      ref: WorkspaceHooks
+      required: false
+      description: |
+        Hooks that run when workspaces are created, destroyed, renamed, shown or hidden,
+        and wrappers that are applied to spawned commands depending on the focused workspace.
     show-bar:
       kind: boolean
       required: false
@@ -5701,6 +5707,84 @@ ContentTypeMask:
       description: An array of masks that are OR'd.
       items:
         ref: ContentTypeMask
+
+
+WorkspaceHooks:
+  kind: table
+  description: |
+    Describes hooks into the lifecycle of workspaces.
+
+    The `on-*` actions run in the config process. While they run, the environment
+    variables `JAY_WORKSPACE_EVENT` (`created`, `destroyed`, `renamed`, `shown` or `hidden`),
+    `JAY_WORKSPACE_NAME` and, for renames, `JAY_WORKSPACE_OLD_NAME` are set for processes
+    that they spawn. Spawn wrappers are not applied to processes spawned by these actions.
+
+    A spawn wrapper applies if the workspace that has the keyboard focus of the first seat
+    matches `workspace`. The first matching wrapper wins. The command becomes
+    `<wrapper program> <wrapper args> <original program> <original args>`. In the wrapper,
+    `$1`, `${name}`, etc. refer to the capture groups of the regular expression (`$$` is a
+    literal `$`). Commands with attached file descriptors, such as the status command, are
+    never wrapped. Use `except-programs` to exempt programs that need the compositor's
+    privileges.
+
+    - Example:
+
+      ```toml
+      [workspace-hooks]
+      on-created = { type = "exec", exec = ["workspace-hook"] }
+      on-destroyed = { type = "exec", exec = ["workspace-hook"] }
+      spawn-wrappers = [
+        { workspace = "^([a-z-]+)@", exec = ["run-as-user", "$1"] },
+      ]
+      ```
+  fields:
+    on-created:
+      ref: Action
+      required: false
+      description: An action to run when a workspace is created.
+    on-destroyed:
+      ref: Action
+      required: false
+      description: An action to run when a workspace is destroyed.
+    on-renamed:
+      ref: Action
+      required: false
+      description: An action to run when a workspace is renamed.
+    on-shown:
+      ref: Action
+      required: false
+      description: An action to run when a workspace becomes visible.
+    on-hidden:
+      ref: Action
+      required: false
+      description: An action to run when a workspace stops being visible.
+    spawn-wrappers:
+      required: false
+      description: Wrappers that are applied to spawned commands.
+      kind: array
+      items:
+        ref: SpawnWrapper
+
+
+SpawnWrapper:
+  kind: table
+  description: |
+    A wrapper that is prepended to commands spawned while a matching workspace is focused.
+  fields:
+    workspace:
+      kind: string
+      required: true
+      description: A regular expression that must match the name of the focused workspace.
+    except-programs:
+      kind: string
+      required: false
+      description: |
+        A regular expression. Commands whose program (without directory) matches it are
+        not wrapped by this wrapper.
+    exec:
+      ref: Exec
+      required: true
+      description: The wrapper command. See `WorkspaceHooks` for the substitutions.
 
 
 FocusHistory:

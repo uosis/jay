@@ -39,6 +39,7 @@ use crate::client::ClientCriterion;
 use crate::client::ClientMatcher;
 use crate::client::MatchedClient;
 use crate::exec::Command;
+use crate::workspace::WorkspaceEvent;
 use crate::input::FocusFollowsMouseMode;
 use crate::input::InputDevice;
 use crate::input::InputEventCode;
@@ -122,6 +123,8 @@ use std::time::SystemTime;
 
 type Callback<T = ()> = Rc<RefCell<dyn FnMut(T)>>;
 
+type SpawnHook = Rc<RefCell<dyn FnMut(Option<&str>, &mut Command)>>;
+
 type CommandHandler = Rc<RefCell<dyn FnMut(&str) -> Result<(), String>>>;
 
 fn cb<T, F: FnMut(T) + 'static>(f: F) -> Callback<T> {
@@ -172,6 +175,8 @@ pub(crate) struct ConfigClient {
     on_unload: Cell<Option<OnDrop<Box<dyn FnOnce()>>>>,
     on_locked: RefCell<Option<Callback<bool>>>,
     on_command: RefCell<Option<CommandHandler>>,
+    on_workspace_event: RefCell<Option<Callback<WorkspaceEvent>>>,
+    on_spawn: RefCell<Option<SpawnHook>>,
     bufs: RefCell<Vec<Vec<u8>>>,
     reload: Cell<bool>,
     read_interests: RefCell<HashMap<PollableId, Interest>>,
@@ -322,6 +327,8 @@ pub unsafe extern "C" fn init(
         on_new_drm_device: Default::default(),
         on_del_drm_device: Default::default(),
         on_idle: Default::default(),
+        on_workspace_event: Default::default(),
+        on_spawn: Default::default(),
         on_switch_event: Default::default(),
         on_unload: Default::default(),
         on_locked: Default::default(),
@@ -412,6 +419,34 @@ impl ConfigClient {
     }
 
     pub fn spawn(&self, command: &Command) {
+        if !command.raw && command.fds.borrow().is_empty() {
+            let hook = self.on_spawn.borrow().clone();
+            if let Some(hook) = hook {
+                if let Ok(mut hook) = hook.try_borrow_mut() {
+                    let workspace = self
+                        .seats()
+                        .first()
+                        .and_then(|&seat| self.get_seat_keyboard_workspace_name(seat));
+                    log::debug!("spawn hook: workspace {workspace:?}, prog {}", command.prog);
+                    let mut copy = Command {
+                        prog: command.prog.clone(),
+                        args: command.args.clone(),
+                        env: command.env.clone(),
+                        fds: Default::default(),
+                        tag: command.tag.clone(),
+                        raw: true,
+                    };
+                    let mut ok = false;
+                    ignore_panic("spawn hook", || {
+                        hook(workspace.as_deref(), &mut copy);
+                        ok = true;
+                    });
+                    if ok {
+                        return self.spawn(&copy);
+                    }
+                }
+            }
+        }
         let env = command
             .env
             .iter()
@@ -1667,6 +1702,21 @@ impl ConfigClient {
 
     pub fn on_new_connector<F: FnMut(Connector) + 'static>(&self, f: F) {
         *self.on_new_connector.borrow_mut() = Some(cb(f));
+    }
+
+    pub fn on_workspace_event<F: FnMut(WorkspaceEvent) + 'static>(&self, f: F) {
+        *self.on_workspace_event.borrow_mut() = Some(cb(f));
+    }
+
+    pub fn on_spawn<F: FnMut(Option<&str>, &mut Command) + 'static>(&self, f: F) {
+        *self.on_spawn.borrow_mut() = Some(Rc::new(RefCell::new(f)));
+    }
+
+    pub fn get_seat_keyboard_workspace_name(&self, seat: Seat) -> Option<String> {
+        let res =
+            self.send_with_response(&ClientMessage::GetSeatKeyboardWorkspaceName { seat });
+        get_response!(res, None, GetSeatKeyboardWorkspaceName { name });
+        name
     }
 
     pub fn on_idle<F: FnMut() + 'static>(&self, mut f: F) {
@@ -2940,6 +2990,12 @@ impl ConfigClient {
                 let handler = self.on_del_drm_device.borrow_mut();
                 if let Some(handler) = handler.deref() {
                     run_cb("del drm device", handler, device);
+                }
+            }
+            ServerMessage::WorkspaceEvent { event } => {
+                let handler = self.on_workspace_event.borrow().clone();
+                if let Some(handler) = handler {
+                    run_cb("workspace event", &handler, event);
                 }
             }
             ServerMessage::Idle => {

@@ -74,6 +74,9 @@ use jay_config::logging::set_log_level;
 use jay_config::on_command;
 use jay_config::on_devices_enumerated;
 use jay_config::on_idle;
+use jay_config::workspace::WorkspaceEventKind;
+use jay_config::workspace::on_spawn;
+use jay_config::workspace::on_workspace_event;
 use jay_config::on_unload;
 use jay_config::open_control_center;
 use jay_config::quit;
@@ -1866,6 +1869,7 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
         let state = state.clone();
         on_command(move |command| state.run_command(command));
     }
+    install_workspace_hooks(&state, config.workspace_hooks);
     state.init_modes(&config.shortcuts, &config.input_modes);
     if let Some(keymap) = config.keymap {
         state.set_keymap(&keymap);
@@ -2166,6 +2170,81 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
         if let Some(trigger) = trigger.build(&state).upgrade() {
             trigger.check_active();
         }
+    }
+}
+
+fn install_workspace_hooks(state: &Rc<State>, hooks: crate::config::WorkspaceHooks) {
+    let running = Rc::new(Cell::new(false));
+    let mut actions: AHashMap<WorkspaceEventKind, Box<dyn Fn()>> = AHashMap::new();
+    let mut add = |kind, a: Option<Action>| {
+        if let Some(a) = a {
+            actions.insert(kind, a.into_fn(state));
+        }
+    };
+    add(WorkspaceEventKind::Created, hooks.on_created);
+    add(WorkspaceEventKind::Destroyed, hooks.on_destroyed);
+    add(WorkspaceEventKind::Renamed, hooks.on_renamed);
+    add(WorkspaceEventKind::Shown, hooks.on_shown);
+    add(WorkspaceEventKind::Hidden, hooks.on_hidden);
+    if !actions.is_empty() {
+        let running = running.clone();
+        on_workspace_event(move |ev| {
+            let Some(action) = actions.get(&ev.kind) else {
+                return;
+            };
+            let kind = match ev.kind {
+                WorkspaceEventKind::Created => "created",
+                WorkspaceEventKind::Destroyed => "destroyed",
+                WorkspaceEventKind::Renamed => "renamed",
+                WorkspaceEventKind::Shown => "shown",
+                WorkspaceEventKind::Hidden => "hidden",
+            };
+            // The variables are visible to all processes spawned by the action. While the
+            // action runs, spawn wrappers are disabled so that hooks are not wrapped
+            // according to the workspace that happens to be focused.
+            set_env("JAY_WORKSPACE_EVENT", kind);
+            set_env("JAY_WORKSPACE_NAME", &ev.name);
+            match &ev.old_name {
+                Some(old) => set_env("JAY_WORKSPACE_OLD_NAME", old),
+                None => unset_env("JAY_WORKSPACE_OLD_NAME"),
+            }
+            running.set(true);
+            action();
+            running.set(false);
+        });
+    }
+    if !hooks.spawn_wrappers.is_empty() {
+        let wrappers = hooks.spawn_wrappers;
+        on_spawn(move |workspace, command| {
+            if running.get() {
+                return;
+            }
+            let Some(workspace) = workspace else {
+                return;
+            };
+            let prog = command.program().rsplit('/').next().unwrap_or_default().to_string();
+            for w in &wrappers {
+                if let Some(except) = &w.except_programs
+                    && except.is_match(&prog)
+                {
+                    continue;
+                }
+                let Some(caps) = w.workspace.captures(workspace) else {
+                    continue;
+                };
+                let expand = |t: &str| {
+                    let mut dst = String::new();
+                    caps.expand(t, &mut dst);
+                    dst
+                };
+                let args: Vec<_> = w.exec.args.iter().map(|a| expand(a)).collect();
+                command.wrap(&expand(&w.exec.prog), &args);
+                for (k, v) in &w.exec.envs {
+                    command.env(k, &expand(v));
+                }
+                return;
+            }
+        });
     }
 }
 

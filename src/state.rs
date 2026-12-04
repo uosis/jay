@@ -250,6 +250,7 @@ use crate::xwayland::XWaylandEvent;
 use bstr::ByteSlice;
 use isnt::std_1::primitive::IsntSliceExt;
 use jay_config::PciId;
+use jay_config::workspace::WorkspaceEventKind;
 use jay_proc::GetLiveness;
 use linearize::StaticCopyMap;
 use linearize::StaticMap;
@@ -1946,6 +1947,7 @@ impl State {
         self.workspaces.set(name.to_string(), ws.clone());
         ws.set_name(name);
         self.trigger_cci(CCI_WORKSPACES);
+        self.workspace_event(WorkspaceEventKind::Renamed, name, Some(&old));
         self.tree_changed();
         Ok(())
     }
@@ -2337,12 +2339,24 @@ impl State {
         }
     }
 
+    pub fn workspace_event(
+        &self,
+        kind: jay_config::workspace::WorkspaceEventKind,
+        name: &str,
+        old_name: Option<&str>,
+    ) {
+        if let Some(config) = self.config.get() {
+            config.workspace_event(kind, name, old_name);
+        }
+    }
+
     pub fn create_overlay_workspace(&self, name: &str) -> Rc<WorkspaceNode> {
         let on = self.dummy_output.get().unwrap();
         let ws = WorkspaceNode::new(&on, name, WorkspaceType::Overlay);
         ws.opt.set(Some(ws.clone()));
         self.workspaces.set(name.to_string(), ws.clone());
         self.trigger_cci(CCI_WORKSPACES);
+        self.workspace_event(WorkspaceEventKind::Created, name, None);
         ws
     }
 

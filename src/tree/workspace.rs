@@ -1,4 +1,5 @@
 use crate::client::ClientId;
+use jay_config::workspace::WorkspaceEventKind;
 use crate::control_center::CCI_WORKSPACES;
 use crate::cursor::KnownCursor;
 use crate::fixed::Fixed;
@@ -404,6 +405,11 @@ impl WorkspaceNode {
         }
         self.seat_state.set_visible(&**self, visible);
         self.state.trigger_cci(CCI_WORKSPACES);
+        let kind = match visible {
+            true => WorkspaceEventKind::Shown,
+            false => WorkspaceEventKind::Hidden,
+        };
+        self.state.workspace_event(kind, &self.name(), None);
     }
 
     pub fn set_fullscreen_node(self: &Rc<Self>, node: &Rc<dyn ToplevelNode>) {

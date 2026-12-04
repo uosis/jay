@@ -183,6 +183,21 @@ impl ConfigProxy {
         });
     }
 
+    pub fn workspace_event(
+        &self,
+        kind: jay_config::workspace::WorkspaceEventKind,
+        name: &str,
+        old_name: Option<&str>,
+    ) {
+        self.send(&ServerMessage::WorkspaceEvent {
+            event: jay_config::workspace::WorkspaceEvent {
+                kind,
+                name: name.to_string(),
+                old_name: old_name.map(|n| n.to_string()),
+            },
+        });
+    }
+
     pub fn status_click(&self, event: &str) {
         self.send(&ServerMessage::StatusClick {
             event: event.to_string(),

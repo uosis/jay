@@ -642,6 +642,23 @@ pub struct NamedAction {
 }
 
 #[derive(Debug, Clone)]
+pub struct SpawnWrapper {
+    pub workspace: regex::Regex,
+    pub except_programs: Option<regex::Regex>,
+    pub exec: Exec,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct WorkspaceHooks {
+    pub on_created: Option<Action>,
+    pub on_destroyed: Option<Action>,
+    pub on_renamed: Option<Action>,
+    pub on_shown: Option<Action>,
+    pub on_hidden: Option<Action>,
+    pub spawn_wrappers: Vec<SpawnWrapper>,
+}
+
+#[derive(Debug, Clone)]
 pub struct Config {
     pub keymap: Option<ConfigKeymap>,
     pub repeat_rate: Option<RepeatRate>,
@@ -689,6 +706,7 @@ pub struct Config {
     pub split_reuses_container: Option<bool>,
     pub default_mono_style: Option<MonoStyle>,
     pub workspace_mono: Option<bool>,
+    pub workspace_hooks: WorkspaceHooks,
     pub show_titles: Option<bool>,
     pub flatten_container: Option<FlattenContainer>,
     pub focus_history: Option<FocusHistory>,

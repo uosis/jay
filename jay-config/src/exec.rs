@@ -25,6 +25,7 @@ pub struct Command {
     pub(crate) env: HashMap<String, String>,
     pub(crate) fds: RefCell<HashMap<i32, OwnedFd>>,
     pub(crate) tag: Option<String>,
+    pub(crate) raw: bool,
 }
 
 impl Command {
@@ -41,6 +42,7 @@ impl Command {
             env: Default::default(),
             fds: Default::default(),
             tag: Default::default(),
+            raw: false,
         }
     }
 
@@ -98,6 +100,33 @@ impl Command {
                 log::error!("Compositor did not send the socket path");
             }
         }
+        self
+    }
+
+    /// Returns the program of this command.
+    pub fn program(&self) -> &str {
+        &self.prog
+    }
+
+    /// Returns the arguments of this command.
+    pub fn arguments(&self) -> &[String] {
+        &self.args
+    }
+
+    /// Runs this command through a wrapper.
+    ///
+    /// The command becomes `wrapper_prog wrapper_args... <old prog> <old args...>`.
+    pub fn wrap(&mut self, wrapper_prog: &str, wrapper_args: &[String]) -> &mut Self {
+        let mut args = wrapper_args.to_vec();
+        args.push(std::mem::replace(&mut self.prog, wrapper_prog.to_string()));
+        args.append(&mut self.args);
+        self.args = args;
+        self
+    }
+
+    /// Exempts this command from the hook registered with [`on_spawn`](crate::workspace::on_spawn).
+    pub fn raw(&mut self) -> &mut Self {
+        self.raw = true;
         self
     }
 

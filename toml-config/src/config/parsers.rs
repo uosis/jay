@@ -53,6 +53,7 @@ mod repeat_rate;
 pub mod session_management;
 pub mod shortcuts;
 mod simple_im;
+pub mod workspace_hooks;
 mod status;
 mod tearing;
 mod theme;

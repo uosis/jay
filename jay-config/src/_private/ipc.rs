@@ -14,6 +14,7 @@ use crate::JcRelativeAxis;
 use crate::JcWorkspaceKind;
 use crate::PciId;
 use crate::Workspace;
+use crate::workspace::WorkspaceEvent;
 use crate::client::Client;
 use crate::client::ClientCapabilities;
 use crate::client::ClientMatcher;
@@ -168,6 +169,9 @@ pub enum ServerMessage {
     },
     StatusClick {
         event: String,
+    },
+    WorkspaceEvent {
+        event: WorkspaceEvent,
     },
 }
 
@@ -1241,6 +1245,9 @@ pub enum ClientMessage<'a> {
     SetStatusTargets {
         targets: Vec<StatusTarget>,
     },
+    GetSeatKeyboardWorkspaceName {
+        seat: Seat,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -1556,6 +1563,9 @@ pub enum Response {
     },
     GetWindowById {
         window: Window,
+    },
+    GetSeatKeyboardWorkspaceName {
+        name: Option<String>,
     },
 }
 

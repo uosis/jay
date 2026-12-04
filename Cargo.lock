@@ -976,6 +976,7 @@ dependencies = [
  "jay-config",
  "kbvm",
  "log",
+ "regex",
  "run-on-drop",
  "serde_json",
  "thiserror",
