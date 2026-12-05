@@ -937,8 +937,7 @@ impl OutputNode {
                 if let Some(scale) = scale {
                     width = (width as f64 / scale).round() as _;
                 }
-                let padding = ns.rects.bar_rel.get().height() / 2;
-                let pos = self.tray_start_rel.get() - width - padding;
+                let pos = self.tray_start_rel.get() - width;
                 status.tex_x = pos;
             }
         }
@@ -1680,14 +1679,15 @@ impl OutputNode {
             _ => local,
         };
         let measure = |end: usize| {
-            let (width, ink_x) =
+            let (width, x1) =
                 crate::text::measure_markup_width(&font, status.get(..end)?, scale).ok()?;
-            Some((width, ink_x))
+            Some((width, x1))
         };
-        let Some((_, ink_x)) = measure(status.len()) else {
+        // the texture starts at the start of the logical extents of the text
+        let Some((_, x1)) = measure(status.len()) else {
             return true;
         };
-        let pos = physical + ink_x;
+        let pos = physical + x1;
         for target in targets.iter() {
             let (Some((start, _)), Some((end, _))) =
                 (measure(target.start as usize), measure(target.end as usize))

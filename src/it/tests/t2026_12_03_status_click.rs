@@ -50,9 +50,10 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         let bar = ds.output.node_state[LiveTL].rects.bar_rel.get();
         (status.tex_x, status.tex_x + width, bar.y1() + 1)
     };
-    // the padding keeps the text away from the end of the bar
+    // the status reaches the end of the bar: the padding is a part of its markup, so that
+    // the background of the last component covers it
     let bar = ds.output.node_state[LiveTL].rects.bar_rel.get();
-    tassert!(bar.x2() - x2 >= bar.height() / 2);
+    tassert_eq!(bar.x2(), x2);
 
     let width = x2 - x1;
     click(&run, &ds, x1 + width / 4, y, BTN_LEFT).await;

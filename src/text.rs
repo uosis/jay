@@ -201,6 +201,7 @@ fn measure(
     }
     let mut res = TextMeasurement::default();
     res.ink_rect = data.layout.inc_pixel_rect();
+    res.logical_rect = data.layout.logical_pixel_rect();
     Ok(res)
 }
 
@@ -261,12 +262,19 @@ fn render_fitting(
     scale: Option<f64>,
 ) -> Result<RenderedText, TextError> {
     let measurement = measure(memfd, font, text, markup, scale)?;
-    let x = measurement.ink_rect.x1().neg();
+    // Markup can color the background of its text, and the background is a part of the
+    // logical extents of the text but not of its ink. Fit the text to those, so that the
+    // background, including the space that has no ink, is not cut off.
+    let horizontal = match markup {
+        true => measurement.logical_rect,
+        false => measurement.ink_rect,
+    };
+    let x = horizontal.x1().neg();
     let y = match height {
         Some(_) => None,
         _ => Some(measurement.ink_rect.y1().neg()),
     };
-    let width = measurement.ink_rect.width();
+    let width = horizontal.width();
     let height = height.unwrap_or(measurement.ink_rect.height());
     render(
         memfd, x, y, width, height, 0, font, text, color, false, markup, scale,
@@ -274,7 +282,7 @@ fn render_fitting(
 }
 
 /// Measures markup. Returns the logical width of the text and the x coordinate of the left
-/// edge of its ink (which is where a rendered texture of the text starts).
+/// edge of its logical extents (which is where a rendered texture of the text starts).
 pub fn measure_markup_width(
     font: &str,
     text: &str,
@@ -292,13 +300,14 @@ pub fn measure_markup_width(
     data.layout.set_markup(text);
     Ok((
         data.layout.logical_pixel_rect().width(),
-        data.layout.inc_pixel_rect().x1(),
+        data.layout.logical_pixel_rect().x1(),
     ))
 }
 
 #[derive(Debug, Copy, Clone, Default)]
 pub struct TextMeasurement {
     ink_rect: Rect,
+    logical_rect: Rect,
 }
 
 struct RenderedText {

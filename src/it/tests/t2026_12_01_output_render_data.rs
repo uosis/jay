@@ -25,10 +25,27 @@ async fn test(run: Rc<TestRun>) -> TestResult {
             bail!("Status has no texture");
         };
         let (width, _) = tex.size();
-        // the status has padding at the end of the bar, as the workspace names have
+        // the status reaches the end of the bar: the padding of an i3bar status command is a
+        // part of its markup, so that the background of its last component covers it
         let bar = output.node_state[LiveTL].rects.bar_rel.get();
-        tassert_eq!(status.tex_x + width + bar.height() / 2, bar.width());
+        tassert_eq!(status.tex_x + width, bar.width());
     }
+    // spaces and backgrounds without ink are a part of the status: the padding of an i3bar
+    // status command is in the text of its components
+    let mut widths = vec![];
+    for text in [
+        r##"<span bgcolor="#ff0000">padding</span>"##,
+        r##"<span bgcolor="#ff0000"> padding </span>"##,
+    ] {
+        run.state.set_status(text);
+        run.state.idle().await;
+        let rd = output.render_data.borrow();
+        let Some(tex) = rd.status.as_ref().and_then(|s| s.tex.texture()) else {
+            bail!("Status has no texture");
+        };
+        widths.push(tex.size().0);
+    }
+    tassert!(widths[1] > widths[0]);
     run.cfg.set_scale(output, 1.5)?;
     run.state.idle().await;
 
@@ -54,7 +71,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         let logical = (width as f64 / 1.5).round() as i32;
         tassert!(logical > 0);
         tassert!(status.tex_x > prev_x2);
-        tassert_eq!(status.tex_x + logical + bar.height() / 2, bar.width());
+        tassert_eq!(status.tex_x + logical, bar.width());
     }
 
     run.cfg.show_workspace(ds.seat.id(), "1")?;
