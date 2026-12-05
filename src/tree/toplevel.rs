@@ -7,6 +7,7 @@ use crate::criteria::tlm::TL_CHANGED_CONTENT_TY;
 use crate::criteria::tlm::TL_CHANGED_DESTROYED;
 use crate::criteria::tlm::TL_CHANGED_FLOATING;
 use crate::criteria::tlm::TL_CHANGED_FULLSCREEN;
+use crate::criteria::tlm::TL_CHANGED_CAPTURED;
 use crate::criteria::tlm::TL_CHANGED_IS_WORKSPACE_CONTAINER;
 use crate::criteria::tlm::TL_CHANGED_NEW;
 use crate::criteria::tlm::TL_CHANGED_TITLE;
@@ -1204,6 +1205,15 @@ impl ToplevelData {
                 self.is_overlay_root_container[RenderTL].set(o);
             }
         }
+    }
+
+    /// Whether a screen sharing or recording program captures the window.
+    pub fn is_captured(&self) -> bool {
+        self.jay_screencasts.is_not_empty() || self.ext_copy_sessions.is_not_empty()
+    }
+
+    pub fn capture_changed(&self) {
+        self.property_changed(TL_CHANGED_CAPTURED);
     }
 
     pub fn workspace_renamed(&self) {

@@ -455,6 +455,7 @@ pub struct WindowMatch {
     pub workspace_regex: Option<String>,
     pub content_types: Option<ContentType>,
     pub is_workspace_container: Option<bool>,
+    pub captured: Option<bool>,
 }
 
 #[derive(Debug, Clone)]

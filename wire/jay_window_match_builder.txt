@@ -77,6 +77,10 @@ request content_types {
     v: pod(u64),
 }
 
+request captured (since = 49) {
+
+}
+
 request is_workspace_container (since = 43) {
 
 }

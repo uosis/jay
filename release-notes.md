@@ -1,5 +1,25 @@
 # Unreleased
 
+## Captured Window Match Rule
+
+The new `captured` window match rule matches windows that a program, such as a
+screen-sharing portal, is capturing. A window rule can use it to mark shared
+windows, for example with a red title:
+
+```toml
+[[windows]]
+match.captured = true
+action = {
+    type = "set-window-theme",
+    theme = {
+        focused-title-bg-color = "#b00020",
+        focused-inactive-title-bg-color = "#b00020",
+        unfocused-title-bg-color = "#b00020",
+    },
+}
+latch = "reset-window-theme"
+```
+
 ## Sandbox Scope
 
 The new `sandbox-scope` client capability limits a sandboxed client to the

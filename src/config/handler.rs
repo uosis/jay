@@ -2922,6 +2922,7 @@ impl ConfigProxyHandler {
             WindowCriterionIpc::Fullscreen => mgr.fullscreen(),
             WindowCriterionIpc::JustMapped => mgr.just_mapped(),
             WindowCriterionIpc::IsWorkspaceContainer => mgr.is_workspace_container(),
+            WindowCriterionIpc::Captured => mgr.captured(),
             WindowCriterionIpc::Workspace(w) => mgr.workspace(CritLiteralOrRegex::Literal(
                 self.get_workspace(*w)?.name.clone(),
             )),

@@ -6309,13 +6309,21 @@ The table has the following fields:
 
 - `captured-focused-title-bg-color` (optional):
 
-  The background color of focused titles that are being recorded.
+  The background color of the focused workspace's entry in the bar when a window
+  or the workspace is being recorded.
+  
+  This does not change the title bars of windows. Match windows with the
+  `captured` window rule to mark those.
 
   The value of this field should be a [Color](#types-Color).
 
 - `captured-unfocused-title-bg-color` (optional):
 
-  The background color of unfocused titles that are being recorded.
+  The background color of the entry in the bar of a workspace that is not focused
+  when a window on it or the workspace is being recorded.
+  
+  This does not change the title bars of windows. Match windows with the
+  `captured` window rule to mark those.
 
   The value of this field should be a [Color](#types-Color).
 
@@ -7313,6 +7321,18 @@ The table has the following fields:
   The workspace container is the outermost container of a workspace. It is
   created when the first window is tiled on the workspace and it is the only
   container whose parent is the workspace itself.
+
+  The value of this field should be a boolean.
+
+- `captured` (optional):
+
+  Matches if the window is/isn't being captured.
+  
+  A window is captured while a program, such as a screen-sharing portal or a
+  screen recorder, has a capture session for it. A window rule can use this to
+  show which windows are shared, for example with a different title color.
+  The `captured-*-title-bg-color` theme settings do not do this: they color
+  the workspace entries in the bar, for the whole workspace.
 
   The value of this field should be a boolean.
 

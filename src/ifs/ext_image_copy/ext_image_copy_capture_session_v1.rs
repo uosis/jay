@@ -185,6 +185,7 @@ impl ExtImageCopyCaptureSessionV1 {
             ImageCaptureSource::Toplevel(tl) => {
                 if let Some(n) = tl.get() {
                     n.tl_data().ext_copy_sessions.remove(&id);
+                    n.tl_data().capture_changed();
                 }
             }
         }

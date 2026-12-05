@@ -2918,11 +2918,11 @@
           "$ref": "#/$defs/Color"
         },
         "captured-focused-title-bg-color": {
-          "description": "The background color of focused titles that are being recorded.",
+          "description": "The background color of the focused workspace's entry in the bar when a window\nor the workspace is being recorded.\n\nThis does not change the title bars of windows. Match windows with the\n`captured` window rule to mark those.\n",
           "$ref": "#/$defs/Color"
         },
         "captured-unfocused-title-bg-color": {
-          "description": "The background color of unfocused titles that are being recorded.",
+          "description": "The background color of the entry in the bar of a workspace that is not focused\nwhen a window on it or the workspace is being recorded.\n\nThis does not change the title bars of windows. Match windows with the\n`captured` window rule to mark those.\n",
           "$ref": "#/$defs/Color"
         },
         "focused-inactive-title-bg-color": {
@@ -3419,6 +3419,10 @@
         "is-workspace-container": {
           "type": "boolean",
           "description": "Matches if the window is/isn't the container of a workspace.\n\nThe workspace container is the outermost container of a workspace. It is\ncreated when the first window is tiled on the workspace and it is the only\ncontainer whose parent is the workspace itself.\n"
+        },
+        "captured": {
+          "type": "boolean",
+          "description": "Matches if the window is/isn't being captured.\n\nA window is captured while a program, such as a screen-sharing portal or a\nscreen recorder, has a capture session for it. A window rule can use this to\nshow which windows are shared, for example with a different title color.\nThe `captured-*-title-bg-color` theme settings do not do this: they color\nthe workspace entries in the bar, for the whole workspace.\n"
         }
       },
       "required": []

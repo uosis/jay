@@ -404,6 +404,7 @@ impl JayScreencast {
                 Target::Toplevel(tl) => {
                     let data = tl.tl_data();
                     data.jay_screencasts.remove(&(self.client.id, self.id));
+                    data.capture_changed();
                 }
             }
         }
@@ -633,6 +634,7 @@ impl JayScreencastRequestHandler for JayScreencast {
                         let data = t.tl_data();
                         data.jay_screencasts
                             .set((self.client.id, self.id), slf.clone());
+                        data.capture_changed();
                         if data.visible[LiveTL].get() {
                             self.latch_listener.attach(&data.output(LiveTL).latch_event);
                         }

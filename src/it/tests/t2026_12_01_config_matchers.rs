@@ -354,6 +354,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     let floating = create_wm(WindowCriterionIpc::Floating)?;
     let visible = create_wm(WindowCriterionIpc::Visible)?;
     let urgent = create_wm(WindowCriterionIpc::Urgent)?;
+    let captured = create_wm(WindowCriterionIpc::Captured)?;
     let focus = create_wm(WindowCriterionIpc::SeatFocus(seat))?;
     let fullscreen = create_wm(WindowCriterionIpc::Fullscreen)?;
     let just_mapped = create_wm(WindowCriterionIpc::JustMapped)?;
@@ -407,6 +408,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
         (floating, vec![window3]),
         (visible, all_windows.clone()),
         (urgent, none_w.clone()),
+        (captured, none_w.clone()),
         (focus, vec![window1]),
         (fullscreen, none_w.clone()),
         (ws_container, none_w.clone()),

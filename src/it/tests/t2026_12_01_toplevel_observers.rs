@@ -94,6 +94,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     observer.sync().await;
     tassert_eq!(data.jay_screencasts.len(), 1);
     tassert_eq!(data.ext_copy_sessions.len(), 1);
+    tassert!(data.is_captured());
 
     // The size of the toplevel changes when another toplevel is mapped next to
     // it.
@@ -136,6 +137,7 @@ async fn test(run: Rc<TestRun>) -> TestResult {
     tassert!(data.jay_toplevels.is_empty());
     tassert!(data.jay_screencasts.is_empty());
     tassert!(data.ext_copy_sessions.is_empty());
+    tassert!(!data.is_captured());
     tassert!(data.handles.is_empty());
     tassert!(data.manager_handles.is_empty());
     tassert!(handle.closed.get());

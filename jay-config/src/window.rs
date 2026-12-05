@@ -432,6 +432,8 @@ pub enum WindowCriterion<'a> {
     Visible,
     /// Matches if the window has the urgency flag set.
     Urgent,
+    /// Matches if a program, such as a screen-sharing portal, is capturing the window.
+    Captured,
     /// Matches if the window has the keyboard focus of the seat.
     Focus(Seat),
     /// Matches if the window is fullscreen.

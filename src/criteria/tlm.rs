@@ -22,6 +22,7 @@ use crate::criteria::tlm::tlm_matchers::tlmm_client::TlmMatchClient;
 use crate::criteria::tlm::tlm_matchers::tlmm_content_type::TlmMatchContentType;
 use crate::criteria::tlm::tlm_matchers::tlmm_floating::TlmMatchFloating;
 use crate::criteria::tlm::tlm_matchers::tlmm_fullscreen::TlmMatchFullscreen;
+use crate::criteria::tlm::tlm_matchers::tlmm_captured::TlmMatchCaptured;
 use crate::criteria::tlm::tlm_matchers::tlmm_is_workspace_container::TlmMatchIsWorkspaceContainer;
 use crate::criteria::tlm::tlm_matchers::tlmm_just_mapped::TlmMatchJustMapped;
 use crate::criteria::tlm::tlm_matchers::tlmm_kind::TlmMatchKind;
@@ -69,6 +70,7 @@ bitflags! {
     TL_CHANGED_WORKSPACE,
     TL_CHANGED_CONTENT_TY,
     TL_CHANGED_IS_WORKSPACE_CONTAINER,
+    TL_CHANGED_CAPTURED,
 }
 
 type TlmFixedRootMatcher<T> = FixedRootMatcher<ToplevelData, T>;
@@ -85,6 +87,7 @@ pub struct TlMatcherManager {
     fullscreen: TlmFixedRootMatcher<TlmMatchFullscreen>,
     just_mapped: TlmFixedRootMatcher<TlmMatchJustMapped>,
     is_workspace_container: TlmFixedRootMatcher<TlmMatchIsWorkspaceContainer>,
+    captured: TlmFixedRootMatcher<TlmMatchCaptured>,
     matchers: Rc<RootMatchers>,
 }
 
@@ -174,6 +177,7 @@ impl TlMatcherManager {
             fullscreen: bool!(TlmMatchFullscreen),
             just_mapped: bool!(TlmMatchJustMapped),
             is_workspace_container: bool!(TlmMatchIsWorkspaceContainer),
+            captured: bool!(TlmMatchCaptured),
             changes: Default::default(),
             leaf_events: Default::default(),
             ids: ids.clone(),
@@ -193,6 +197,7 @@ impl TlMatcherManager {
         self.fullscreen.values().for_each(|c| c.clear());
         self.just_mapped.values().for_each(|c| c.clear());
         self.is_workspace_container.values().for_each(|c| c.clear());
+        self.captured.values().for_each(|c| c.clear());
         self.matchers.clear();
     }
 
@@ -267,6 +272,7 @@ impl TlMatcherManager {
         fixed_conditional!(TL_CHANGED_FULLSCREEN, fullscreen);
         fixed_conditional!(TL_CHANGED_JUST_MAPPED, just_mapped);
         fixed_conditional!(TL_CHANGED_IS_WORKSPACE_CONTAINER, is_workspace_container);
+        fixed_conditional!(TL_CHANGED_CAPTURED, captured);
         false
     }
 
@@ -346,6 +352,7 @@ impl TlMatcherManager {
         fixed_conditional!(TL_CHANGED_FULLSCREEN, fullscreen);
         fixed_conditional!(TL_CHANGED_JUST_MAPPED, just_mapped);
         fixed_conditional!(TL_CHANGED_IS_WORKSPACE_CONTAINER, is_workspace_container);
+        fixed_conditional!(TL_CHANGED_CAPTURED, captured);
         if changed.contains(TL_CHANGED_JUST_MAPPED)
             && data.just_mapped()
             && (self.just_mapped[false].has_downstream() || self.just_mapped[true].has_downstream())
@@ -397,6 +404,10 @@ impl TlMatcherManager {
 
     pub fn is_workspace_container(&self) -> Rc<TlmUpstreamNode> {
         self.is_workspace_container[true].clone()
+    }
+
+    pub fn captured(&self) -> Rc<TlmUpstreamNode> {
+        self.captured[true].clone()
     }
 
     pub fn seat_focus(&self, seat: &WlSeatGlobal) -> Rc<TlmUpstreamNode> {

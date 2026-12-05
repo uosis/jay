@@ -139,6 +139,10 @@ impl JayWindowMatchBuilderRequestHandler for JayWindowMatchBuilder {
         Ok(())
     }
 
+    fn captured(&self, _req: Captured, _slf: &Rc<Self>) -> Result<(), Self::Error> {
+        push_bool!(self, captured)
+    }
+
     fn is_workspace_container(
         &self,
         _req: IsWorkspaceContainer,

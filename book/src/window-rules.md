@@ -324,6 +324,13 @@ client-created windows (XDG toplevels and X windows).
   whose parent is the workspace itself. It is created when the first window is
   tiled on that workspace. Only containers can match this.
 
+`captured`
+: Whether a program, such as a screen-sharing portal or a screen recorder, is
+  capturing the window. Use it to show which windows are shared, for example with
+  a different title color, by setting a [window theme](configuration/theme.md#per-window-themes)
+  and resetting it with `latch`. The `captured-*-bg-color` theme settings only
+  color the workspace entries in the bar, for every window on the workspace.
+
 `tag` / `tag-regex`
 : The XDG toplevel tag.
 

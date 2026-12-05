@@ -133,6 +133,7 @@ pub enum WindowCriterionIpc {
     Workspace(Workspace),
     ContentTypes(ContentType),
     IsWorkspaceContainer,
+    Captured,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Hash, Eq, PartialEq)]

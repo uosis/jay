@@ -64,10 +64,12 @@ The available color keys in the `[theme]` table are:
 : Background of titles that have requested attention
 
 `captured-focused-title-bg-color`
-: Background of focused titles that are being recorded
+: Background of the focused workspace's entry in the bar when a window or the
+  workspace is being recorded
 
 `captured-unfocused-title-bg-color`
-: Background of unfocused titles that are being recorded
+: Background of the other workspaces' entries in the bar when one of their
+  windows or the workspace itself is being recorded
 
 `separator-color`
 : Separator between title bars and window content
@@ -77,7 +79,11 @@ The available color keys in the `[theme]` table are:
 
 "Focused-inactive" refers to a window that was most recently focused in its
 container but whose container is not the active one. The "captured" colors apply
-when a window is being recorded (e.g. via screen sharing).
+to the workspace entries in the bar only, and to a whole workspace if anything
+on it is being recorded (e.g. via screen sharing). They do not change the title
+bars of windows. To mark the windows that are being recorded, match them with
+the [`captured`](../window-rules.md) window rule and set a
+[per-window theme](#per-window-themes).
 
 ### Example
 

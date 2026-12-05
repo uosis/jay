@@ -284,6 +284,7 @@ impl Rule for WindowRule {
         bool!(Fullscreen, fullscreen);
         bool!(JustMapped, just_mapped);
         bool!(IsWorkspaceContainer, is_workspace_container);
+        bool!(Captured, captured);
         if let Some(value) = match_.focused {
             let crit = WindowCriterion::Focus(state.persistent.seat);
             let matcher = match value {

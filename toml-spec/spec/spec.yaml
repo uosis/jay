@@ -3083,11 +3083,21 @@ Theme:
     captured-focused-title-bg-color:
       ref: Color
       required: false
-      description: The background color of focused titles that are being recorded.
+      description: |
+        The background color of the focused workspace's entry in the bar when a window
+        or the workspace is being recorded.
+
+        This does not change the title bars of windows. Match windows with the
+        `captured` window rule to mark those.
     captured-unfocused-title-bg-color:
       ref: Color
       required: false
-      description: The background color of unfocused titles that are being recorded.
+      description: |
+        The background color of the entry in the bar of a workspace that is not focused
+        when a window on it or the workspace is being recorded.
+
+        This does not change the title bars of windows. Match windows with the
+        `captured` window rule to mark those.
     focused-inactive-title-bg-color:
       ref: Color
       required: false
@@ -5609,6 +5619,17 @@ WindowMatch:
         The workspace container is the outermost container of a workspace. It is
         created when the first window is tiled on the workspace and it is the only
         container whose parent is the workspace itself.
+    captured:
+      kind: boolean
+      required: false
+      description: |
+        Matches if the window is/isn't being captured.
+
+        A window is captured while a program, such as a screen-sharing portal or a
+        screen recorder, has a capture session for it. A window rule can use this to
+        show which windows are shared, for example with a different title color.
+        The `captured-*-title-bg-color` theme settings do not do this: they color
+        the workspace entries in the bar, for the whole workspace.
 
 
 WindowMatchExactly:

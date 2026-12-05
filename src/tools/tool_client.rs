@@ -798,6 +798,7 @@ impl ToolClient {
             workspace_regex,
             content_types,
             is_workspace_container,
+            captured,
         } = m;
 
         self.generic_match(gmb, generic, |m| {
@@ -823,6 +824,7 @@ impl ToolClient {
         bool!(fullscreen, Fullscreen);
         bool!(just_mapped, JustMapped);
         bool!(is_workspace_container, IsWorkspaceContainer);
+        bool!(captured, Captured);
         num2!(types, Types);
         num2!(content_types, ContentTypes);
     }

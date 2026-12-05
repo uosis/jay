@@ -95,6 +95,7 @@ impl Parser for WindowMatchParser<'_, '_, '_> {
                 content_types_val,
                 is_workspace_container,
             ),
+            (captured,),
         ) = ext.extract((
             (
                 opt(str("name")),
@@ -131,6 +132,7 @@ impl Parser for WindowMatchParser<'_, '_, '_> {
                 opt(val("content-types")),
                 opt(bol("is-workspace-container")),
             ),
+            (opt(bol("captured")),),
         ))?;
         if let Some(n) = name
             && !self.allow_name
@@ -214,6 +216,7 @@ impl Parser for WindowMatchParser<'_, '_, '_> {
             client,
             content_types,
             is_workspace_container: is_workspace_container.despan(),
+            captured: captured.despan(),
         })
     }
 }
