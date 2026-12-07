@@ -7466,37 +7466,6 @@ The table has the following fields:
   The value of this field should be a [WindowFloatingPosition](#types-WindowFloatingPosition).
 
 
-<a name="types-WindowTag"></a>
-### `WindowTag`
-
-Puts a tag in the titles of the windows of the processes in a cgroup.
-
-Values of this type should be tables.
-
-The table has the following fields:
-
-- `cgroup-regex` (required):
-
-  A regular expression that must match the cgroup of the client's process.
-
-  The value of this field should be a string.
-
-- `tag` (required):
-
-  The tag. `{N}` is capture group N of `cgroup-regex`, `{N:user}` the name of the user
-  with the uid in capture group N, and `{N:unescape}` capture group N with systemd's
-  escaping (`\\xNN`) undone.
-
-  The value of this field should be a string.
-
-- `format` (optional):
-
-  The title format, where `{tag}` is the tag and `%title` the title the window sets.
-  The default is `{tag}: %title`.
-
-  The value of this field should be a string.
-
-
 <a name="types-WindowTheme"></a>
 ### `WindowTheme`
 
@@ -7735,10 +7704,10 @@ that they spawn.
 to completion with `JAY_WORKSPACE_NAME` and `JAY_WORKSPACE_NEW_NAME` set. If it fails,
 the workspace is not renamed.
 
-`window-tags` put a tag in the titles of windows. When a window is mapped, the cgroup
-of the process of its client is matched against `cgroup-regex` (each line of
-`/proc/pid/cgroup`, without the hierarchy). If it matches, the title of the window is
-formatted with `format`, except while the window is on a workspace named like the tag.
+`on-window-workspace-changed` runs when a window is placed on a workspace, which is
+also when it is mapped, and when it is moved to another one. `JAY_WINDOW_ID` (the
+`toplevel-id` that actions take), `JAY_WINDOW_PID` (the process of its client) and
+`JAY_WINDOW_WORKSPACE` are set for the processes that it spawns.
 
 - Example:
 
@@ -7747,9 +7716,7 @@ formatted with `format`, except while the window is on a workspace named like th
   on-created = { type = "exec", exec = ["workspace-hook"] }
   on-destroyed = { type = "exec", exec = ["workspace-hook"] }
   check-rename = { prog = "workspace-hook", args = ["check-rename"] }
-  window-tags = [
-    { cgroup-regex = "/user-(\\d+)\\.slice/.*/jay-(.+)\\.slice/", tag = "{1:user}@{2:unescape}" },
-  ]
+  on-window-workspace-changed = { type = "exec", exec = ["window-hook"] }
   ```
 
 Values of this type should be tables.
@@ -7792,11 +7759,11 @@ The table has the following fields:
 
   The value of this field should be a [Exec](#types-Exec).
 
-- `window-tags` (optional):
+- `on-window-workspace-changed` (optional):
 
-  Tags that are put in the titles of windows.
+  An action to run when a window is placed on or moved to a workspace.
 
-  The value of this field should be an array of [WindowTags](#types-WindowTag).
+  The value of this field should be a [Action](#types-Action).
 
 
 <a name="types-WorkspaceType"></a>

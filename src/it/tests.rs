@@ -231,6 +231,7 @@ mod t2026_12_03_status_click;
 mod t2026_12_03_tree_query_focus;
 mod t2026_12_03_workspace_mono;
 mod t2026_12_08_shortcuts_inhibit;
+mod t2026_12_04_workspace_events;
 mod t2026_12_01_output_keyboard_navigation;
 mod t2026_12_01_output_layers;
 mod t2026_12_01_output_lock;

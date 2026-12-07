@@ -198,6 +198,13 @@ impl ConfigProxy {
         });
     }
 
+    pub fn window_workspace_changed(&self, tl: &dyn crate::tree::ToplevelNode) {
+        if let Some(handler) = self.handler.get() {
+            let window = handler.tl_to_window(tl);
+            handler.send(&ServerMessage::WindowWorkspaceChanged { window });
+        }
+    }
+
     pub fn status_click(&self, event: &str) {
         self.send(&ServerMessage::StatusClick {
             event: event.to_string(),

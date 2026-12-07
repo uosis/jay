@@ -5744,10 +5744,10 @@ WorkspaceHooks:
     to completion with `JAY_WORKSPACE_NAME` and `JAY_WORKSPACE_NEW_NAME` set. If it fails,
     the workspace is not renamed.
 
-    `window-tags` put a tag in the titles of windows. When a window is mapped, the cgroup
-    of the process of its client is matched against `cgroup-regex` (each line of
-    `/proc/pid/cgroup`, without the hierarchy). If it matches, the title of the window is
-    formatted with `format`, except while the window is on a workspace named like the tag.
+    `on-window-workspace-changed` runs when a window is placed on a workspace, which is
+    also when it is mapped, and when it is moved to another one. `JAY_WINDOW_ID` (the
+    `toplevel-id` that actions take), `JAY_WINDOW_PID` (the process of its client) and
+    `JAY_WINDOW_WORKSPACE` are set for the processes that it spawns.
 
     - Example:
 
@@ -5756,9 +5756,7 @@ WorkspaceHooks:
       on-created = { type = "exec", exec = ["workspace-hook"] }
       on-destroyed = { type = "exec", exec = ["workspace-hook"] }
       check-rename = { prog = "workspace-hook", args = ["check-rename"] }
-      window-tags = [
-        { cgroup-regex = "/user-(\\d+)\\.slice/.*/jay-(.+)\\.slice/", tag = "{1:user}@{2:unescape}" },
-      ]
+      on-window-workspace-changed = { type = "exec", exec = ["window-hook"] }
       ```
   fields:
     on-created:
@@ -5785,36 +5783,10 @@ WorkspaceHooks:
       ref: Exec
       required: false
       description: A command that decides whether a workspace may be renamed.
-    window-tags:
+    on-window-workspace-changed:
+      ref: Action
       required: false
-      description: Tags that are put in the titles of windows.
-      kind: array
-      items:
-        ref: WindowTag
-
-
-WindowTag:
-  kind: table
-  description: |
-    Puts a tag in the titles of the windows of the processes in a cgroup.
-  fields:
-    cgroup-regex:
-      kind: string
-      required: true
-      description: A regular expression that must match the cgroup of the client's process.
-    tag:
-      kind: string
-      required: true
-      description: |
-        The tag. `{N}` is capture group N of `cgroup-regex`, `{N:user}` the name of the user
-        with the uid in capture group N, and `{N:unescape}` capture group N with systemd's
-        escaping (`\\xNN`) undone.
-    format:
-      kind: string
-      required: false
-      description: |
-        The title format, where `{tag}` is the tag and `%title` the title the window sets.
-        The default is `{tag}: %title`.
+      description: An action to run when a window is placed on or moved to a workspace.
 
 
 FocusHistory:

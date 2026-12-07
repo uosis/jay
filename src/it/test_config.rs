@@ -84,6 +84,7 @@ where
         invoked_shortcuts: Default::default(),
         status_clicks: Default::default(),
         workspace_events: Default::default(),
+        window_workspace_changes: Default::default(),
         graphics_initialized: Cell::new(false),
         window_matches: Default::default(),
         client_matches: Default::default(),
@@ -195,6 +196,9 @@ unsafe extern "C" fn handle_msg(data: *const u8, msg: *const u8, size: usize) {
         ServerMessage::Locked { .. } => {}
         ServerMessage::Command { .. } => {}
         ServerMessage::StatusClick { event } => tc.status_clicks.borrow_mut().push(event),
+        ServerMessage::WindowWorkspaceChanged { .. } => {
+            tc.window_workspace_changes.set(tc.window_workspace_changes.get() + 1)
+        }
         ServerMessage::WorkspaceEvent { event } => tc.workspace_events.borrow_mut().push(event),
     }
 }
@@ -235,6 +239,7 @@ pub struct TestConfig {
     pub invoked_shortcuts: CopyHashMap<(SeatId, ModifiedKeySym), ()>,
     pub status_clicks: RefCell<Vec<String>>,
     pub workspace_events: RefCell<Vec<WorkspaceEvent>>,
+    pub window_workspace_changes: Cell<u32>,
     pub graphics_initialized: Cell<bool>,
     pub window_matches: CopyHashMap<WindowMatch, ()>,
     pub client_matches: CopyHashMap<ClientMatch, ()>,

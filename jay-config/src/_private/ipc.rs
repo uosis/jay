@@ -173,6 +173,9 @@ pub enum ServerMessage {
     WorkspaceEvent {
         event: WorkspaceEvent,
     },
+    WindowWorkspaceChanged {
+        window: Window,
+    },
 }
 
 /// A part of the status text that is a component of an i3bar status command.

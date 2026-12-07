@@ -52,3 +52,9 @@ pub struct WorkspaceEvent {
 pub fn on_workspace_event<F: FnMut(WorkspaceEvent) + 'static>(f: F) {
     get!().on_workspace_event(f)
 }
+
+/// Registers a callback that is invoked when a window is placed on a workspace, which is
+/// also when it is mapped, and when it is moved to another one.
+pub fn on_window_workspace_changed<F: FnMut(crate::window::Window) + 'static>(f: F) {
+    get!().on_window_workspace_changed(f)
+}

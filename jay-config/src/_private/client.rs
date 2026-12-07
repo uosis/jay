@@ -174,6 +174,7 @@ pub(crate) struct ConfigClient {
     on_locked: RefCell<Option<Callback<bool>>>,
     on_command: RefCell<Option<CommandHandler>>,
     on_workspace_event: RefCell<Option<Callback<WorkspaceEvent>>>,
+    on_window_workspace_changed: RefCell<Option<Callback<Window>>>,
     bufs: RefCell<Vec<Vec<u8>>>,
     reload: Cell<bool>,
     read_interests: RefCell<HashMap<PollableId, Interest>>,
@@ -325,6 +326,7 @@ pub unsafe extern "C" fn init(
         on_del_drm_device: Default::default(),
         on_idle: Default::default(),
         on_workspace_event: Default::default(),
+        on_window_workspace_changed: Default::default(),
         on_switch_event: Default::default(),
         on_unload: Default::default(),
         on_locked: Default::default(),
@@ -1678,6 +1680,10 @@ impl ConfigClient {
         *self.on_new_connector.borrow_mut() = Some(cb(f));
     }
 
+    pub fn on_window_workspace_changed<F: FnMut(Window) + 'static>(&self, f: F) {
+        *self.on_window_workspace_changed.borrow_mut() = Some(cb(f));
+    }
+
     pub fn on_workspace_event<F: FnMut(WorkspaceEvent) + 'static>(&self, f: F) {
         *self.on_workspace_event.borrow_mut() = Some(cb(f));
     }
@@ -2960,6 +2966,12 @@ impl ConfigClient {
                 let handler = self.on_del_drm_device.borrow_mut();
                 if let Some(handler) = handler.deref() {
                     run_cb("del drm device", handler, device);
+                }
+            }
+            ServerMessage::WindowWorkspaceChanged { window } => {
+                let handler = self.on_window_workspace_changed.borrow().clone();
+                if let Some(handler) = handler {
+                    run_cb("window workspace changed", &handler, window);
                 }
             }
             ServerMessage::WorkspaceEvent { event } => {

@@ -75,6 +75,7 @@ use jay_config::on_command;
 use jay_config::on_devices_enumerated;
 use jay_config::on_idle;
 use jay_config::workspace::WorkspaceEventKind;
+use jay_config::workspace::on_window_workspace_changed;
 use jay_config::workspace::on_workspace_event;
 use jay_config::on_unload;
 use jay_config::open_control_center;
@@ -144,7 +145,6 @@ use jay_config::video::set_gfx_api;
 use jay_config::video::set_tearing_mode;
 use jay_config::video::set_vrr_cursor_hz;
 use jay_config::video::set_vrr_mode;
-use jay_config::window::WindowCriterion;
 use jay_config::window::CONTAINER;
 use jay_config::window::Window;
 use jay_config::window::get_window_by_id;
@@ -2216,7 +2216,24 @@ fn install_workspace_hooks(state: &Rc<State>, hooks: crate::config::WorkspaceHoo
             action();
         });
     }
-    install_window_tags(hooks.window_tags);
+    if let Some(action) = hooks.on_window_workspace_changed {
+        let action = action.into_fn(state);
+        on_window_workspace_changed(move |window| {
+            if !window.exists() {
+                return;
+            }
+            set_env("JAY_WINDOW_ID", &window.id());
+            match window.client().pid() {
+                Some(pid) => set_env("JAY_WINDOW_PID", &pid.to_string()),
+                None => unset_env("JAY_WINDOW_PID"),
+            }
+            set_env(
+                "JAY_WINDOW_WORKSPACE",
+                &window.workspace().name().unwrap_or_default(),
+            );
+            action();
+        });
+    }
 }
 
 /// Whether the rename of the workspace is allowed, according to `check-rename`.
@@ -2241,123 +2258,6 @@ fn rename_allowed(check: &Exec, old: &str, new: &str) -> bool {
             false
         }
     }
-}
-
-/// Undoes systemd's escaping of unit names (`\xNN`).
-fn systemd_unescape(s: &str) -> String {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'\\' && i + 3 < b.len() && b[i + 1] == b'x' {
-            if let Ok(v) = u8::from_str_radix(&s[i + 2..i + 4], 16) {
-                out.push(v);
-                i += 4;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-fn user_name(uid: &str) -> Option<String> {
-    let passwd = std::fs::read_to_string("/etc/passwd").ok()?;
-    passwd.lines().find_map(|line| {
-        let mut f = line.split(':');
-        let name = f.next()?;
-        (f.nth(1)? == uid).then(|| name.to_string())
-    })
-}
-
-fn expand_tag(template: &str, caps: &regex::Captures<'_>) -> Option<String> {
-    let mut out = String::new();
-    let mut rest = template;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let end = rest[start..].find('}')? + start;
-        let spec = &rest[start + 1..end];
-        let (n, conv) = match spec.split_once(':') {
-            Some((n, c)) => (n, Some(c)),
-            None => (spec, None),
-        };
-        let cap = caps.get(n.parse::<usize>().ok()?)?.as_str();
-        match conv {
-            None => out.push_str(cap),
-            Some("user") => out.push_str(&user_name(cap)?),
-            Some("unescape") => out.push_str(&systemd_unescape(cap)),
-            Some(_) => return None,
-        }
-        rest = &rest[end + 1..];
-    }
-    out.push_str(rest);
-    Some(out)
-}
-
-/// Puts a tag in the titles of the windows of processes in certain cgroups, except while
-/// the window is on the workspace named like the tag.
-fn install_window_tags(tags: Vec<crate::config::WindowTag>) {
-    if tags.is_empty() {
-        return;
-    }
-    // window -> (tag, title format)
-    let owners: Rc<RefCell<AHashMap<Window, (String, String)>>> = Default::default();
-    let hiders: Rc<RefCell<AHashSet<String>>> = Default::default();
-    WindowCriterion::JustMapped.bind(move |matched| {
-        let window = matched.window();
-        let Some(pid) = window.client().pid() else {
-            return;
-        };
-        let Ok(cgroups) = std::fs::read_to_string(format!("/proc/{pid}/cgroup")) else {
-            return;
-        };
-        let found = tags.iter().find_map(|t| {
-            cgroups.lines().find_map(|line| {
-                let path = line.splitn(3, ':').nth(2)?;
-                let caps = t.cgroup.captures(path)?;
-                let tag = expand_tag(&t.tag, &caps)?;
-                Some((tag.clone(), t.format.replace("{tag}", &tag)))
-            })
-        });
-        let Some((tag, format)) = found else {
-            return;
-        };
-        {
-            let mut owners = owners.borrow_mut();
-            owners.retain(|w, _| w.exists());
-            owners.insert(window, (tag.clone(), format.clone()));
-        }
-        if window.workspace().name().as_deref() != Some(tag.as_str()) {
-            window.set_title_format(Some(&format));
-        }
-        if hiders.borrow_mut().insert(tag.clone()) {
-            let owners = owners.clone();
-            let name = tag.clone();
-            WindowCriterion::WorkspaceName(&tag).bind(move |matched| {
-                let window = matched.window();
-                let owned = |owners: &AHashMap<Window, (String, String)>| {
-                    owners.get(&window).filter(|(t, _)| *t == name).cloned()
-                };
-                if owned(&owners.borrow()).is_some() {
-                    window.set_title_format(None);
-                }
-                let owners = owners.clone();
-                let name = name.clone();
-                matched.latch(move || {
-                    if !window.exists() {
-                        return;
-                    }
-                    let owner = owners.borrow().get(&window).cloned();
-                    if let Some((t, format)) = owner
-                        && t == name
-                    {
-                        window.set_title_format(Some(&format));
-                    }
-                });
-            });
-        }
-    });
 }
 
 fn create_command(exec: &Exec) -> Command {

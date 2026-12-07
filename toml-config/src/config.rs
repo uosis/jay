@@ -642,19 +642,6 @@ pub struct NamedAction {
     pub action: Action,
 }
 
-/// Gives the windows of processes in certain cgroups a tag in their titles.
-#[derive(Debug, Clone)]
-pub struct WindowTag {
-    /// Matched against the cgroup of the process of the client (each line of
-    /// `/proc/pid/cgroup`, without the hierarchy prefix).
-    pub cgroup: regex::Regex,
-    /// The tag, with `{N}` for capture group N, `{N:user}` for the user name of the uid in
-    /// capture N and `{N:unescape}` for capture N with systemd's escaping undone.
-    pub tag: String,
-    /// The title format. `{tag}` is the tag.
-    pub format: String,
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct WorkspaceHooks {
     pub on_created: Option<Action>,
@@ -663,7 +650,7 @@ pub struct WorkspaceHooks {
     pub on_shown: Option<Action>,
     pub on_hidden: Option<Action>,
     pub check_rename: Option<Exec>,
-    pub window_tags: Vec<WindowTag>,
+    pub on_window_workspace_changed: Option<Action>,
 }
 
 #[derive(Debug, Clone)]

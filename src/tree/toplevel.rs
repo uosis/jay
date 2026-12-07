@@ -212,6 +212,9 @@ impl<T: ToplevelNodeBase> ToplevelNode for T {
         data.workspace_listener.attach(&ws.listeners);
         self.tl_set_workspace_ext(ws);
         self.tl_data().property_changed(TL_CHANGED_WORKSPACE);
+        if let Some(config) = data.state.config.get() {
+            config.window_workspace_changed(self);
+        }
         if let Some(session) = data.session.get() {
             session.set_workspace(ws, data);
         }

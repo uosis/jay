@@ -2687,7 +2687,7 @@ impl ConfigProxyHandler {
         Ok(())
     }
 
-    fn tl_to_window(&self, tl: &dyn ToplevelNode) -> Window {
+    pub fn tl_to_window(&self, tl: &dyn ToplevelNode) -> Window {
         self.tl_id_to_window(tl.tl_data().identifier.get())
     }
 
