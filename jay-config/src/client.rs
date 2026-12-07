@@ -26,6 +26,11 @@ impl Client {
         get!(false).client_is_xwayland(self)
     }
 
+    /// Returns the process ID of the client, if it is still connected.
+    pub fn pid(self) -> Option<i32> {
+        get!(None).client_pid(self)
+    }
+
     /// Disconnects the client.
     pub fn kill(self) {
         get!().client_kill(self)

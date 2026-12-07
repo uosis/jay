@@ -1624,6 +1624,10 @@
           "type": "boolean",
           "description": "Configures whether the first container of a workspace starts in mono mode.\n\nIn mono mode, only one window of the container is visible at a time and\nthe title bars are laid out according to `default-mono-style`. This is\ni3's `workspace_layout tabbed`. Existing containers are not affected.\n\nThe default is `false`.\n"
         },
+        "workspace-hooks": {
+          "description": "Hooks that run when workspaces are created, destroyed, renamed, shown or hidden,\nand wrappers that are applied to spawned commands depending on the focused workspace.\n",
+          "$ref": "#/$defs/WorkspaceHooks"
+        },
         "show-bar": {
           "type": "boolean",
           "description": "Configures whether the built-in bar is shown.\n\nThe default is `true`.\n"
@@ -3490,6 +3494,28 @@
       },
       "required": []
     },
+    "WindowTag": {
+      "description": "Puts a tag in the titles of the windows of the processes in a cgroup.\n",
+      "type": "object",
+      "properties": {
+        "cgroup-regex": {
+          "type": "string",
+          "description": "A regular expression that must match the cgroup of the client's process."
+        },
+        "tag": {
+          "type": "string",
+          "description": "The tag. `{N}` is capture group N of `cgroup-regex`, `{N:user}` the name of the user\nwith the uid in capture group N, and `{N:unescape}` capture group N with systemd's\nescaping (`\\\\xNN`) undone.\n"
+        },
+        "format": {
+          "type": "string",
+          "description": "The title format, where `{tag}` is the tag and `%title` the title the window sets.\nThe default is `{tag}: %title`.\n"
+        }
+      },
+      "required": [
+        "cgroup-regex",
+        "tag"
+      ]
+    },
     "WindowTheme": {
       "description": "Theme overrides of a window.\n\nThis contains the theme of the window itself. How a container decorates its\nchildren is configured with `ContainerTheme`.\n\nSettings that are not set fall back to the theme of the parent container, if any,\nand then to the global theme. Not every setting has an effect on every window.\n\n- Example:\n\n  ```toml\n  [shortcuts]\n  alt-a = { type = \"set-window-theme\", theme.focused-title-bg-color = \"#ff0000\" }\n  ```\n",
       "type": "object",
@@ -3610,6 +3636,45 @@
         "manual",
         "sorted"
       ]
+    },
+    "WorkspaceHooks": {
+      "description": "Describes hooks into the lifecycle of workspaces.\n\nThe `on-*` actions run in the config process. While they run, the environment\nvariables `JAY_WORKSPACE_EVENT` (`created`, `destroyed`, `renamed`, `shown` or `hidden`),\n`JAY_WORKSPACE_NAME` and, for renames, `JAY_WORKSPACE_OLD_NAME` are set for processes\nthat they spawn.\n\n`check-rename` runs before the `rename-workspace` action renames a workspace. It runs\nto completion with `JAY_WORKSPACE_NAME` and `JAY_WORKSPACE_NEW_NAME` set. If it fails,\nthe workspace is not renamed.\n\n`window-tags` put a tag in the titles of windows. When a window is mapped, the cgroup\nof the process of its client is matched against `cgroup-regex` (each line of\n`/proc/pid/cgroup`, without the hierarchy). If it matches, the title of the window is\nformatted with `format`, except while the window is on a workspace named like the tag.\n\n- Example:\n\n  ```toml\n  [workspace-hooks]\n  on-created = { type = \"exec\", exec = [\"workspace-hook\"] }\n  on-destroyed = { type = \"exec\", exec = [\"workspace-hook\"] }\n  check-rename = { prog = \"workspace-hook\", args = [\"check-rename\"] }\n  window-tags = [\n    { cgroup-regex = \"/user-(\\\\d+)\\\\.slice/.*/jay-(.+)\\\\.slice/\", tag = \"{1:user}@{2:unescape}\" },\n  ]\n  ```\n",
+      "type": "object",
+      "properties": {
+        "on-created": {
+          "description": "An action to run when a workspace is created.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-destroyed": {
+          "description": "An action to run when a workspace is destroyed.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-renamed": {
+          "description": "An action to run when a workspace is renamed.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-shown": {
+          "description": "An action to run when a workspace becomes visible.",
+          "$ref": "#/$defs/Action"
+        },
+        "on-hidden": {
+          "description": "An action to run when a workspace stops being visible.",
+          "$ref": "#/$defs/Action"
+        },
+        "check-rename": {
+          "description": "A command that decides whether a workspace may be renamed.",
+          "$ref": "#/$defs/Exec"
+        },
+        "window-tags": {
+          "type": "array",
+          "description": "Tags that are put in the titles of windows.",
+          "items": {
+            "description": "",
+            "$ref": "#/$defs/WindowTag"
+          }
+        }
+      },
+      "required": []
     },
     "WorkspaceType": {
       "type": "string",

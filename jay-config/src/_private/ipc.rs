@@ -14,6 +14,7 @@ use crate::JcRelativeAxis;
 use crate::JcWorkspaceKind;
 use crate::PciId;
 use crate::Workspace;
+use crate::workspace::WorkspaceEvent;
 use crate::client::Client;
 use crate::client::ClientCapabilities;
 use crate::client::ClientMatcher;
@@ -168,6 +169,9 @@ pub enum ServerMessage {
     },
     StatusClick {
         event: String,
+    },
+    WorkspaceEvent {
+        event: WorkspaceEvent,
     },
 }
 
@@ -453,6 +457,9 @@ pub enum ClientMessage<'a> {
     GetWorkspaceCapture {
         workspace: Workspace,
     },
+    GetWorkspaceName {
+        workspace: Workspace,
+    },
     SetNaturalScrollingEnabled {
         device: InputDevice,
         enabled: bool,
@@ -660,6 +667,9 @@ pub enum ClientMessage<'a> {
         client: Client,
     },
     ClientIsXwayland {
+        client: Client,
+    },
+    GetClientPid {
         client: Client,
     },
     WindowExists {
@@ -1349,6 +1359,9 @@ pub enum Response {
     GetWorkspaceCapture {
         capture: bool,
     },
+    GetWorkspaceName {
+        name: Option<String>,
+    },
     ConnectorModes {
         modes: Vec<WireMode>,
     },
@@ -1412,6 +1425,9 @@ pub enum Response {
     },
     ClientIsXwayland {
         is_xwayland: bool,
+    },
+    GetClientPid {
+        pid: i32,
     },
     WindowExists {
         exists: bool,

@@ -197,6 +197,11 @@ impl Workspace {
         self.0 != 0
     }
 
+    /// Returns the name of this workspace, or `None` if it does not exist.
+    pub fn name(self) -> Option<String> {
+        get!(None).get_workspace_name(self)
+    }
+
     /// Sets whether the workspaces is captured.
     ///
     /// The default is determined by `set_default_workspace_capture`.

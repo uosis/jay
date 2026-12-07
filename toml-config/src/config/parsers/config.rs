@@ -33,6 +33,7 @@ use crate::config::parsers::fallback_output_mode::FallbackOutputModeParser;
 use crate::config::parsers::flatten_container::FlattenContainerParser;
 use crate::config::parsers::float::FloatParser;
 use crate::config::parsers::focus_history::FocusHistoryParser;
+use crate::config::parsers::workspace_hooks::WorkspaceHooksParser;
 use crate::config::parsers::gfx_api::GfxApiParser;
 use crate::config::parsers::idle::IdleParser;
 use crate::config::parsers::input::InputsParser;
@@ -182,7 +183,7 @@ impl Parser for ConfigParser<'_, '_, '_> {
                 flatten_container_val,
                 default_mono_style_val,
             ),
-            (workspace_mono,),
+            (workspace_mono, workspace_hooks_val),
         ) = ext.extract((
             (
                 opt(val("keymap")),
@@ -255,7 +256,10 @@ impl Parser for ConfigParser<'_, '_, '_> {
                 opt(val("flatten-container")),
                 opt(val("default-mono-style")),
             ),
-            (recover(opt(bol("workspace-mono"))),),
+            (
+                recover(opt(bol("workspace-mono"))),
+                opt(val("workspace-hooks")),
+            ),
         ))?;
         let mut keymap = None;
         if let Some(value) = keymap_val {
@@ -579,6 +583,18 @@ impl Parser for ConfigParser<'_, '_, '_> {
                 }
             }
         }
+        let mut workspace_hooks = Default::default();
+        if let Some(value) = workspace_hooks_val {
+            match value.parse(&mut WorkspaceHooksParser(self.0)) {
+                Ok(v) => workspace_hooks = v,
+                Err(e) => {
+                    log::warn!(
+                        "Could not parse the workspace-hooks settings: {}",
+                        self.0.error(e)
+                    );
+                }
+            }
+        }
         let mut input_modes = AHashMap::new();
         if let Some(value) = input_modes_val {
             match value.parse(&mut InputModesParser(self.0)) {
@@ -739,6 +755,7 @@ impl Parser for ConfigParser<'_, '_, '_> {
             split_reuses_container: split_reuses_container.despan(),
             default_mono_style,
             workspace_mono: workspace_mono.despan(),
+            workspace_hooks,
             show_titles: show_titles.despan(),
             flatten_container,
             focus_history,

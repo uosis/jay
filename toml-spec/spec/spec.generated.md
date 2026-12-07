@@ -3049,6 +3049,13 @@ The table has the following fields:
 
   The value of this field should be a boolean.
 
+- `workspace-hooks` (optional):
+
+  Hooks that run when workspaces are created, destroyed, renamed, shown or hidden,
+  and wrappers that are applied to spawned commands depending on the focused workspace.
+
+  The value of this field should be a [WorkspaceHooks](#types-WorkspaceHooks).
+
 - `show-bar` (optional):
 
   Configures whether the built-in bar is shown.
@@ -7459,6 +7466,37 @@ The table has the following fields:
   The value of this field should be a [WindowFloatingPosition](#types-WindowFloatingPosition).
 
 
+<a name="types-WindowTag"></a>
+### `WindowTag`
+
+Puts a tag in the titles of the windows of the processes in a cgroup.
+
+Values of this type should be tables.
+
+The table has the following fields:
+
+- `cgroup-regex` (required):
+
+  A regular expression that must match the cgroup of the client's process.
+
+  The value of this field should be a string.
+
+- `tag` (required):
+
+  The tag. `{N}` is capture group N of `cgroup-regex`, `{N:user}` the name of the user
+  with the uid in capture group N, and `{N:unescape}` capture group N with systemd's
+  escaping (`\\xNN`) undone.
+
+  The value of this field should be a string.
+
+- `format` (optional):
+
+  The title format, where `{tag}` is the tag and `%title` the title the window sets.
+  The default is `{tag}: %title`.
+
+  The value of this field should be a string.
+
+
 <a name="types-WindowTheme"></a>
 ### `WindowTheme`
 
@@ -7681,6 +7719,84 @@ The string should have one of the following values:
 
   Workspaces are sorted using natural ordering and cannot be manually dragged.
 
+
+
+<a name="types-WorkspaceHooks"></a>
+### `WorkspaceHooks`
+
+Describes hooks into the lifecycle of workspaces.
+
+The `on-*` actions run in the config process. While they run, the environment
+variables `JAY_WORKSPACE_EVENT` (`created`, `destroyed`, `renamed`, `shown` or `hidden`),
+`JAY_WORKSPACE_NAME` and, for renames, `JAY_WORKSPACE_OLD_NAME` are set for processes
+that they spawn.
+
+`check-rename` runs before the `rename-workspace` action renames a workspace. It runs
+to completion with `JAY_WORKSPACE_NAME` and `JAY_WORKSPACE_NEW_NAME` set. If it fails,
+the workspace is not renamed.
+
+`window-tags` put a tag in the titles of windows. When a window is mapped, the cgroup
+of the process of its client is matched against `cgroup-regex` (each line of
+`/proc/pid/cgroup`, without the hierarchy). If it matches, the title of the window is
+formatted with `format`, except while the window is on a workspace named like the tag.
+
+- Example:
+
+  ```toml
+  [workspace-hooks]
+  on-created = { type = "exec", exec = ["workspace-hook"] }
+  on-destroyed = { type = "exec", exec = ["workspace-hook"] }
+  check-rename = { prog = "workspace-hook", args = ["check-rename"] }
+  window-tags = [
+    { cgroup-regex = "/user-(\\d+)\\.slice/.*/jay-(.+)\\.slice/", tag = "{1:user}@{2:unescape}" },
+  ]
+  ```
+
+Values of this type should be tables.
+
+The table has the following fields:
+
+- `on-created` (optional):
+
+  An action to run when a workspace is created.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-destroyed` (optional):
+
+  An action to run when a workspace is destroyed.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-renamed` (optional):
+
+  An action to run when a workspace is renamed.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-shown` (optional):
+
+  An action to run when a workspace becomes visible.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `on-hidden` (optional):
+
+  An action to run when a workspace stops being visible.
+
+  The value of this field should be a [Action](#types-Action).
+
+- `check-rename` (optional):
+
+  A command that decides whether a workspace may be renamed.
+
+  The value of this field should be a [Exec](#types-Exec).
+
+- `window-tags` (optional):
+
+  Tags that are put in the titles of windows.
+
+  The value of this field should be an array of [WindowTags](#types-WindowTag).
 
 
 <a name="types-WorkspaceType"></a>

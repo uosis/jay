@@ -1251,6 +1251,14 @@ impl ConfigProxyHandler {
         Ok(())
     }
 
+    fn handle_get_workspace_name(&self, workspace: Workspace) -> Result<(), CphError> {
+        let name = self
+            .get_existing_workspace(workspace)?
+            .map(|ws| ws.name().to_string());
+        self.respond(Response::GetWorkspaceName { name });
+        Ok(())
+    }
+
     fn handle_set_workspace_capture(
         &self,
         workspace: Workspace,
@@ -3322,6 +3330,13 @@ impl ConfigProxyHandler {
         Ok(())
     }
 
+    fn handle_get_client_pid(&self, client: ConfigClient) -> Result<(), CphError> {
+        self.respond(Response::GetClientPid {
+            pid: self.get_client(client)?.pid_info.pid,
+        });
+        Ok(())
+    }
+
     fn handle_client_kill(&self, client: ConfigClient) {
         if let Ok(client) = self.state.clients.get(ClientId::from_raw(client.0)) {
             client.kill();
@@ -4067,6 +4082,9 @@ impl ConfigProxyHandler {
             ClientMessage::SetWorkspaceCapture { workspace, capture } => self
                 .handle_set_workspace_capture(workspace, capture)
                 .wrn("set_workspace_capture")?,
+            ClientMessage::GetWorkspaceName { workspace } => self
+                .handle_get_workspace_name(workspace)
+                .wrn("get_workspace_name")?,
             ClientMessage::GetWorkspaceCapture { workspace } => self
                 .handle_get_workspace_capture(workspace)
                 .wrn("get_workspace_capture")?,
@@ -4269,6 +4287,9 @@ impl ConfigProxyHandler {
             ClientMessage::ClientIsXwayland { client } => self
                 .handle_client_is_xwayland(client)
                 .wrn("client_is_xwayland")?,
+            ClientMessage::GetClientPid { client } => self
+                .handle_get_client_pid(client)
+                .wrn("get_client_pid")?,
             ClientMessage::ClientKill { client } => self.handle_client_kill(client),
             ClientMessage::WindowExists { window } => self.handle_window_exists(window),
             ClientMessage::GetWorkspaceWindow { workspace } => self

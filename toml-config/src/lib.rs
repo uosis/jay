@@ -74,6 +74,8 @@ use jay_config::logging::set_log_level;
 use jay_config::on_command;
 use jay_config::on_devices_enumerated;
 use jay_config::on_idle;
+use jay_config::workspace::WorkspaceEventKind;
+use jay_config::workspace::on_workspace_event;
 use jay_config::on_unload;
 use jay_config::open_control_center;
 use jay_config::quit;
@@ -142,6 +144,7 @@ use jay_config::video::set_gfx_api;
 use jay_config::video::set_tearing_mode;
 use jay_config::video::set_vrr_cursor_hz;
 use jay_config::video::set_vrr_mode;
+use jay_config::window::WindowCriterion;
 use jay_config::window::CONTAINER;
 use jay_config::window::Window;
 use jay_config::window::get_window_by_id;
@@ -646,10 +649,16 @@ impl Action {
             Action::FocusOutput { direction } => b.new(move || s.focus_output(direction)),
             Action::RenameWorkspace { name, workspace } => {
                 let workspace = workspace.map(|ws| ws.ws.get());
+                let check_rename = state.check_rename.clone();
                 b.new(move || {
                     let ws = workspace.unwrap_or_else(|| s.get_workspace());
                     if !ws.exists() {
                         log::warn!("Cannot rename a workspace that does not exist");
+                        return;
+                    }
+                    if let Some(check) = &check_rename
+                        && !rename_allowed(check, &ws.name().unwrap_or_default(), &name)
+                    {
                         return;
                     }
                     if let Err(e) = ws.rename(&name) {
@@ -1256,6 +1265,8 @@ struct State {
     workspaces: Vec<TomlWorkspace>,
 
     max_trigger_depth: u64,
+
+    check_rename: Option<Exec>,
 }
 
 impl Drop for State {
@@ -1828,6 +1839,7 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
         window: Default::default(),
         workspaces: workspaces.values().map(|v| v.to_toml()).collect(),
         max_trigger_depth: config.max_trigger_depth,
+        check_rename: config.workspace_hooks.check_rename.clone(),
     });
     persistent.triggers.borrow_mut().clear();
     persistent.counters.borrow_mut().clear();
@@ -1866,6 +1878,7 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
         let state = state.clone();
         on_command(move |command| state.run_command(command));
     }
+    install_workspace_hooks(&state, config.workspace_hooks);
     state.init_modes(&config.shortcuts, &config.input_modes);
     if let Some(keymap) = config.keymap {
         state.set_keymap(&keymap);
@@ -2167,6 +2180,184 @@ fn load_config(initial_load: bool, auto_reload: bool, persistent: &Rc<Persistent
             trigger.check_active();
         }
     }
+}
+
+fn install_workspace_hooks(state: &Rc<State>, hooks: crate::config::WorkspaceHooks) {
+    let mut actions: AHashMap<WorkspaceEventKind, Box<dyn Fn()>> = AHashMap::new();
+    let mut add = |kind, a: Option<Action>| {
+        if let Some(a) = a {
+            actions.insert(kind, a.into_fn(state));
+        }
+    };
+    add(WorkspaceEventKind::Created, hooks.on_created);
+    add(WorkspaceEventKind::Destroyed, hooks.on_destroyed);
+    add(WorkspaceEventKind::Renamed, hooks.on_renamed);
+    add(WorkspaceEventKind::Shown, hooks.on_shown);
+    add(WorkspaceEventKind::Hidden, hooks.on_hidden);
+    if !actions.is_empty() {
+        on_workspace_event(move |ev| {
+            let Some(action) = actions.get(&ev.kind) else {
+                return;
+            };
+            let kind = match ev.kind {
+                WorkspaceEventKind::Created => "created",
+                WorkspaceEventKind::Destroyed => "destroyed",
+                WorkspaceEventKind::Renamed => "renamed",
+                WorkspaceEventKind::Shown => "shown",
+                WorkspaceEventKind::Hidden => "hidden",
+            };
+            // The variables are visible to all processes spawned by the action.
+            set_env("JAY_WORKSPACE_EVENT", kind);
+            set_env("JAY_WORKSPACE_NAME", &ev.name);
+            match &ev.old_name {
+                Some(old) => set_env("JAY_WORKSPACE_OLD_NAME", old),
+                None => unset_env("JAY_WORKSPACE_OLD_NAME"),
+            }
+            action();
+        });
+    }
+    install_window_tags(hooks.window_tags);
+}
+
+/// Whether the rename of the workspace is allowed, according to `check-rename`.
+fn rename_allowed(check: &Exec, old: &str, new: &str) -> bool {
+    let output = std::process::Command::new(&check.prog)
+        .args(&check.args)
+        .envs(check.envs.iter().map(|(k, v)| (k, v)))
+        .env("JAY_WORKSPACE_NAME", old)
+        .env("JAY_WORKSPACE_NEW_NAME", new)
+        .output();
+    match output {
+        Ok(o) if o.status.success() => true,
+        Ok(o) => {
+            log::warn!(
+                "Not renaming the workspace {old} to {new}: {}",
+                String::from_utf8_lossy(&o.stderr).trim()
+            );
+            false
+        }
+        Err(e) => {
+            log::warn!("Not renaming the workspace {old} to {new}: could not run {}: {e}", check.prog);
+            false
+        }
+    }
+}
+
+/// Undoes systemd's escaping of unit names (`\xNN`).
+fn systemd_unescape(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\' && i + 3 < b.len() && b[i + 1] == b'x' {
+            if let Ok(v) = u8::from_str_radix(&s[i + 2..i + 4], 16) {
+                out.push(v);
+                i += 4;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn user_name(uid: &str) -> Option<String> {
+    let passwd = std::fs::read_to_string("/etc/passwd").ok()?;
+    passwd.lines().find_map(|line| {
+        let mut f = line.split(':');
+        let name = f.next()?;
+        (f.nth(1)? == uid).then(|| name.to_string())
+    })
+}
+
+fn expand_tag(template: &str, caps: &regex::Captures<'_>) -> Option<String> {
+    let mut out = String::new();
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let end = rest[start..].find('}')? + start;
+        let spec = &rest[start + 1..end];
+        let (n, conv) = match spec.split_once(':') {
+            Some((n, c)) => (n, Some(c)),
+            None => (spec, None),
+        };
+        let cap = caps.get(n.parse::<usize>().ok()?)?.as_str();
+        match conv {
+            None => out.push_str(cap),
+            Some("user") => out.push_str(&user_name(cap)?),
+            Some("unescape") => out.push_str(&systemd_unescape(cap)),
+            Some(_) => return None,
+        }
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    Some(out)
+}
+
+/// Puts a tag in the titles of the windows of processes in certain cgroups, except while
+/// the window is on the workspace named like the tag.
+fn install_window_tags(tags: Vec<crate::config::WindowTag>) {
+    if tags.is_empty() {
+        return;
+    }
+    // window -> (tag, title format)
+    let owners: Rc<RefCell<AHashMap<Window, (String, String)>>> = Default::default();
+    let hiders: Rc<RefCell<AHashSet<String>>> = Default::default();
+    WindowCriterion::JustMapped.bind(move |matched| {
+        let window = matched.window();
+        let Some(pid) = window.client().pid() else {
+            return;
+        };
+        let Ok(cgroups) = std::fs::read_to_string(format!("/proc/{pid}/cgroup")) else {
+            return;
+        };
+        let found = tags.iter().find_map(|t| {
+            cgroups.lines().find_map(|line| {
+                let path = line.splitn(3, ':').nth(2)?;
+                let caps = t.cgroup.captures(path)?;
+                let tag = expand_tag(&t.tag, &caps)?;
+                Some((tag.clone(), t.format.replace("{tag}", &tag)))
+            })
+        });
+        let Some((tag, format)) = found else {
+            return;
+        };
+        {
+            let mut owners = owners.borrow_mut();
+            owners.retain(|w, _| w.exists());
+            owners.insert(window, (tag.clone(), format.clone()));
+        }
+        if window.workspace().name().as_deref() != Some(tag.as_str()) {
+            window.set_title_format(Some(&format));
+        }
+        if hiders.borrow_mut().insert(tag.clone()) {
+            let owners = owners.clone();
+            let name = tag.clone();
+            WindowCriterion::WorkspaceName(&tag).bind(move |matched| {
+                let window = matched.window();
+                let owned = |owners: &AHashMap<Window, (String, String)>| {
+                    owners.get(&window).filter(|(t, _)| *t == name).cloned()
+                };
+                if owned(&owners.borrow()).is_some() {
+                    window.set_title_format(None);
+                }
+                let owners = owners.clone();
+                let name = name.clone();
+                matched.latch(move || {
+                    if !window.exists() {
+                        return;
+                    }
+                    let owner = owners.borrow().get(&window).cloned();
+                    if let Some((t, format)) = owner
+                        && t == name
+                    {
+                        window.set_title_format(Some(&format));
+                    }
+                });
+            });
+        }
+    });
 }
 
 fn create_command(exec: &Exec) -> Command {

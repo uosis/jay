@@ -118,6 +118,7 @@ use crate::wire::JayOutputId;
 use crate::wire::JayScreencastId;
 use crate::wire::ZwlrScreencopyFrameV1Id;
 use jay_config::video::TearingMode as ConfigTearingMode;
+use jay_config::workspace::WorkspaceEventKind;
 use jay_config::video::VrrMode as ConfigVrrMode;
 use jay_proc::CachedValue;
 use jay_proc::GetLiveness;
@@ -1030,6 +1031,8 @@ impl OutputNode {
                 old.clear();
                 self.state.workspaces.remove(&*old.name());
                 self.state.trigger_cci(CCI_WORKSPACES);
+                self.state
+                    .workspace_event(WorkspaceEventKind::Destroyed, &old.name(), None);
             } else {
                 old.set_visible(false);
                 old.flush_jay_workspaces();
@@ -1137,6 +1140,8 @@ impl OutputNode {
             ws.clear();
             self.state.workspaces.remove(&*ws.name());
             self.state.trigger_cci(CCI_WORKSPACES);
+            self.state
+                .workspace_event(WorkspaceEventKind::Destroyed, &ws.name(), None);
         } else {
             ws.set_visible(false);
             ws.set_output(&self.state.dummy_output.get().unwrap());
@@ -1179,6 +1184,8 @@ impl OutputNode {
         ws.set_ns_output_link(Some(link));
         self.state.workspaces.set(name.to_string(), ws.clone());
         self.state.trigger_cci(CCI_WORKSPACES);
+        self.state
+            .workspace_event(WorkspaceEventKind::Created, name, None);
         if self.node_state[LiveTL].workspace.is_none() {
             self.show_workspace(&ws);
         }

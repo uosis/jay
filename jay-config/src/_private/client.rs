@@ -39,6 +39,7 @@ use crate::client::ClientCriterion;
 use crate::client::ClientMatcher;
 use crate::client::MatchedClient;
 use crate::exec::Command;
+use crate::workspace::WorkspaceEvent;
 use crate::input::FocusFollowsMouseMode;
 use crate::input::InputDevice;
 use crate::input::InputEventCode;
@@ -172,6 +173,7 @@ pub(crate) struct ConfigClient {
     on_unload: Cell<Option<OnDrop<Box<dyn FnOnce()>>>>,
     on_locked: RefCell<Option<Callback<bool>>>,
     on_command: RefCell<Option<CommandHandler>>,
+    on_workspace_event: RefCell<Option<Callback<WorkspaceEvent>>>,
     bufs: RefCell<Vec<Vec<u8>>>,
     reload: Cell<bool>,
     read_interests: RefCell<HashMap<PollableId, Interest>>,
@@ -322,6 +324,7 @@ pub unsafe extern "C" fn init(
         on_new_drm_device: Default::default(),
         on_del_drm_device: Default::default(),
         on_idle: Default::default(),
+        on_workspace_event: Default::default(),
         on_switch_event: Default::default(),
         on_unload: Default::default(),
         on_locked: Default::default(),
@@ -764,6 +767,12 @@ impl ConfigClient {
         let res = self.send_with_response(&ClientMessage::GetWorkspaceCapture { workspace });
         get_response!(res, true, GetWorkspaceCapture { capture });
         capture
+    }
+
+    pub fn get_workspace_name(&self, workspace: Workspace) -> Option<String> {
+        let res = self.send_with_response(&ClientMessage::GetWorkspaceName { workspace });
+        get_response!(res, None, GetWorkspaceName { name });
+        name
     }
 
     pub fn show_workspace(&self, seat: Seat, workspace: Workspace) {
@@ -1669,6 +1678,10 @@ impl ConfigClient {
         *self.on_new_connector.borrow_mut() = Some(cb(f));
     }
 
+    pub fn on_workspace_event<F: FnMut(WorkspaceEvent) + 'static>(&self, f: F) {
+        *self.on_workspace_event.borrow_mut() = Some(cb(f));
+    }
+
     pub fn on_idle<F: FnMut() + 'static>(&self, mut f: F) {
         *self.on_idle.borrow_mut() = Some(cb(move |_| f()));
     }
@@ -2167,6 +2180,12 @@ impl ConfigClient {
         let res = self.send_with_response(&ClientMessage::ClientIsXwayland { client });
         get_response!(res, false, ClientIsXwayland { is_xwayland });
         is_xwayland
+    }
+
+    pub fn client_pid(&self, client: Client) -> Option<i32> {
+        let res = self.send_with_response(&ClientMessage::GetClientPid { client });
+        get_response!(res, None, GetClientPid { pid });
+        (pid > 0).then_some(pid)
     }
 
     pub fn client_kill(&self, client: Client) {
@@ -2941,6 +2960,12 @@ impl ConfigClient {
                 let handler = self.on_del_drm_device.borrow_mut();
                 if let Some(handler) = handler.deref() {
                     run_cb("del drm device", handler, device);
+                }
+            }
+            ServerMessage::WorkspaceEvent { event } => {
+                let handler = self.on_workspace_event.borrow().clone();
+                if let Some(handler) = handler {
+                    run_cb("workspace event", &handler, event);
                 }
             }
             ServerMessage::Idle => {
