@@ -239,5 +239,11 @@ bitflags! {
         ///
         /// This has no effect on clients that are not sandboxed.
         pub const CC_SANDBOX_SCOPE            = 1 << 16,
+        /// Grants access to the `zwp_keyboard_shortcuts_inhibit_manager_v1` global.
+        ///
+        /// While a window of such a client has the keyboard focus and has asked for it, the
+        /// compositor does not handle the shortcuts of the configuration: every key goes to
+        /// the window. The shortcuts work again when the focus moves to another window.
+        pub const CC_SHORTCUTS_INHIBIT        = 1 << 17,
     }
 }

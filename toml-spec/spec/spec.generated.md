@@ -1787,6 +1787,16 @@ The string should have one of the following values:
   
   This has no effect on clients that are not sandboxed and is not part of `all`.
 
+- `shortcuts-inhibit`:
+
+  Grants access to the `zwp_keyboard_shortcuts_inhibit_manager_v1` global.
+  
+  While a window of such a client has the keyboard focus and has asked for it, the
+  compositor does not handle the shortcuts of the configuration: every key goes to
+  the window. This is what a virtual machine or a remote desktop viewer uses to
+  grab the keyboard. The shortcuts work again when the focus moves to another
+  window, or when the window releases the inhibitor.
+
 
 #### An array
 

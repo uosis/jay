@@ -60,6 +60,7 @@ pub mod test_jay_tree_query;
 pub mod test_jay_workspace;
 pub mod test_jay_workspace_watcher;
 pub mod test_keyboard;
+pub mod test_keyboard_shortcuts_inhibitor;
 pub mod test_layer_surface;
 pub mod test_locked_pointer;
 pub mod test_output;

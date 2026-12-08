@@ -1186,7 +1186,8 @@
             "head-manager",
             "gamma-control-manager",
             "virtual-pointer",
-            "sandbox-scope"
+            "sandbox-scope",
+            "shortcuts-inhibit"
           ]
         },
         {

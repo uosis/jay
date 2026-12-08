@@ -1,5 +1,17 @@
 # Unreleased
 
+## Keyboard Shortcuts Inhibit
+
+Clients with the new `shortcuts-inhibit` capability get the
+`zwp_keyboard_shortcuts_inhibit_manager_v1` global. While a window of such a client
+has the keyboard focus and has asked for it, the shortcuts of the configuration are
+not handled: every key goes to the window. Virtual machine and remote desktop
+windows use this to grab the keyboard (QEMU does so with Ctrl+Alt+G). The shortcuts
+work again when the focus moves to another window or the window releases the
+inhibitor. Only clients that you trust with this should get the capability, as it
+lets them keep the shortcuts, including the ones that quit Jay or switch the
+virtual terminal, from working while they have the focus.
+
 ## Captured Window Match Rule
 
 The new `captured` window match rule matches windows that a program, such as a

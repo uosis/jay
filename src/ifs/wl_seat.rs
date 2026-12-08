@@ -83,6 +83,7 @@ use crate::ifs::wl_seat::zwp_relative_pointer_v1::ZwpRelativePointerV1;
 use crate::ifs::wl_surface::WlSurface;
 use crate::ifs::wl_surface::dnd_icon::DndIcon;
 use crate::ifs::wl_surface::tray::DynTrayItem;
+use crate::ifs::wl_surface::zwp_keyboard_shortcuts_inhibitor_v1::ZwpKeyboardShortcutsInhibitorV1;
 use crate::ifs::wl_surface::tray::TrayItemId;
 use crate::ifs::wl_surface::xdg_surface::xdg_popup::XdgPopup;
 use crate::ifs::wl_surface::xdg_surface::xdg_toplevel::ResizeEdges;
@@ -294,6 +295,8 @@ pub struct WlSeatGlobal {
     tree_changed_handler: Cell<Option<SpawnedFuture<()>>>,
     changes: NumCell<u32>,
     constraint: CloneCell<Option<Rc<SeatConstraint>>>,
+    /// The active inhibitor of the shortcuts, while its surface has the keyboard focus.
+    pub shortcuts_inhibitor: CloneCell<Option<Rc<ZwpKeyboardShortcutsInhibitorV1>>>,
     idle_notifications: CopyHashMap<(ClientId, ExtIdleNotificationV1Id), Rc<ExtIdleNotificationV1>>,
     last_input_usec: Cell<u64>,
     text_inputs: RefCell<BHashMap<ClientId, CopyHashMap<ZwpTextInputV3Id, Rc<ZwpTextInputV3>>>>,
@@ -472,6 +475,7 @@ impl WlSeatGlobal {
             tree_changed_handler: Cell::new(None),
             changes: NumCell::new(CHANGE_CURSOR_MOVED | CHANGE_TREE),
             constraint: Default::default(),
+            shortcuts_inhibitor: Default::default(),
             idle_notifications: Default::default(),
             last_input_usec: Cell::new(state.now_usec()),
             data_control_devices: Default::default(),
@@ -625,6 +629,10 @@ impl WlSeatGlobal {
 
     fn get_cursor_workspace(&self) -> Option<Rc<WorkspaceNode>> {
         self.cursor_user_group.latest_output().workspace()
+    }
+
+    pub fn keyboard_node_is_surface(&self, surface: &WlSurface) -> bool {
+        self.keyboard_node.get().node_id() == surface.node_id()
     }
 
     pub fn get_keyboard_node(&self) -> Rc<dyn Node> {

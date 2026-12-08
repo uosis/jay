@@ -20,6 +20,7 @@ use jay_config::client::CC_SEAT_MANAGER;
 use jay_config::client::CC_SESSION_LOCK;
 use jay_config::client::CC_VIRTUAL_KEYBOARD;
 use jay_config::client::CC_SANDBOX_SCOPE;
+use jay_config::client::CC_SHORTCUTS_INHIBIT;
 use jay_config::client::CC_VIRTUAL_POINTER;
 use jay_config::client::CC_WORKSPACE_MANAGER;
 use jay_config::client::ClientCapabilities;
@@ -60,6 +61,7 @@ impl Parser for CapabilitiesParser {
             "gamma-control-manager" => CC_GAMMA_CONTROL_MANAGER,
             "virtual-pointer" => CC_VIRTUAL_POINTER,
             "sandbox-scope" => CC_SANDBOX_SCOPE,
+            "shortcuts-inhibit" => CC_SHORTCUTS_INHIBIT,
             _ => {
                 return Err(
                     CapabilitiesParserError::UnknownCapability(string.to_owned()).spanned(span),

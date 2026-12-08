@@ -95,6 +95,7 @@ bitflags! {
         CAP_GAMMA_CONTROL_MANAGER    = 1 << 14,
         CAP_VIRTUAL_POINTER_MANAGER  = 1 << 15,
         CAP_SANDBOX_SCOPE            = 1 << 16,
+        CAP_SHORTCUTS_INHIBIT        = 1 << 17,
 }
 
 impl StaticText for ClientCapsEnum {
@@ -117,6 +118,7 @@ impl StaticText for ClientCapsEnum {
             ClientCapsEnum::CAP_GAMMA_CONTROL_MANAGER => "gamma-control-manager",
             ClientCapsEnum::CAP_VIRTUAL_POINTER_MANAGER => "virtual-pointer",
             ClientCapsEnum::CAP_SANDBOX_SCOPE => "sandbox-scope",
+            ClientCapsEnum::CAP_SHORTCUTS_INHIBIT => "shortcuts-inhibit",
         }
     }
 }

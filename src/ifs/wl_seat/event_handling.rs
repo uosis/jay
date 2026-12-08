@@ -1010,8 +1010,10 @@ impl WlSeatGlobal {
                     if sym == self.revert_key.get().0 && mods == 0 {
                         revert_pointer_to_default = true;
                     }
+                    // while a client holds the shortcuts, they all go to it
                     if (!self.state.lock.locked[LiveTL].get()
                         || self.state.config_locked_shortcuts.get())
+                        && self.shortcuts_inhibitor.is_none()
                         && let Some(key_mods) = scs.get(&sym)
                     {
                         for (&key_mods, sc) in key_mods {
@@ -1664,6 +1666,9 @@ impl WlSeatGlobal {
 // Unfocus callbacks
 impl WlSeatGlobal {
     pub fn unfocus_surface(&self, surface: &WlSurface) {
+        if let Some(inhibitor) = self.shortcuts_inhibitor.get() {
+            inhibitor.deactivate();
+        }
         if let Some(ti) = self.text_input.take()
             && let Some(con) = ti.connection.get()
         {
@@ -1684,6 +1689,9 @@ impl WlSeatGlobal {
 // Focus callbacks
 impl WlSeatGlobal {
     pub fn focus_surface(&self, surface: &WlSurface) {
+        if let Some(inhibitor) = surface.shortcuts_inhibitors.get(&self.id) {
+            inhibitor.activate();
+        }
         let kb_state = self.latest_kb_state.get();
         let kb_state = &*kb_state.borrow();
         let serial = surface.client.next_serial();
